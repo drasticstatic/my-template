@@ -1,3 +1,5 @@
+> **Retired:** the tray moved to the private repository `drasticstatic/runbook-tray` (see [MOVED.md](MOVED.md)); this copy is no longer updated.
+
 # `runbook-tray/`: scheduled jobs and this Mac, in the menu bar
 
 One item in the macOS menu bar. Its menu shows each scheduled job with a mark, your own checks, a section on the
