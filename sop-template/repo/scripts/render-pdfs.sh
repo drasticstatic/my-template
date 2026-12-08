@@ -14,37 +14,24 @@ set -eu
 # ---- the fleet's render basics (the same block in every render script; keep them in step) -----------------------
 # 1. md-to-pdf: the pinned local copy when present (~/.local/share/md-to-pdf, 5.2.5), else npx. npx asks the npm registry on every
 #    run, and when the network stalls it waits at 0% CPU (fetch-timeout 300 s, two retries); the local copy never asks.
-# 2. The footer, one for every page: left the drasticstatic favicon and "<repo> · drasticstatic Labs", centre "page N of M",
-#    right the time printed, in ET. The favicon is read from assets/drasticstatic-favicon.svg in the repository, else the Mac's copy.
+# 2. The footer, one for every page: left the owner's main favicon and "<owner> · <repository>", centre "page N of M", right the
+#    time printed, in ET. scripts/pdf-footer.sh writes it: the same file in every printing repository, and a pdf.yml that prints
+#    asks it too. The convention is in my-template/proposals-template/TONES.md, "The footer on every printed page".
 # 3. --force-prefers-reduced-motion: the animated SVG banners print finished, not at frame 0 (a half-drawn banner, Dec 5, 2026).
 # 4. One render gets 150 seconds; a stalled one is stopped and run once more.
+# 5. Standard input is closed (</dev/null). md-to-pdf waits for its input to end whenever that is not a terminal, so a render
+#    started by a helper or a script sat at 0% CPU until the 150 seconds ran out: the stall seen since Dec 4. Found Dec 7, 2026.
 if [ -z "${MD2PDF:-}" ]; then
   if [ -x "$HOME/.local/share/md-to-pdf/node_modules/.bin/md-to-pdf" ]; then MD2PDF="$HOME/.local/share/md-to-pdf/node_modules/.bin/md-to-pdf"
   else MD2PDF="npx -y md-to-pdf@5"; fi
 fi
 LAUNCH_OPTIONS='{"args":["--no-sandbox","--force-prefers-reduced-motion"]}'
+FOOTER_SH="$(cd "$(dirname "$0")" && pwd)/pdf-footer.sh"
 footer_pdf_options () { # $1 paper format, $2 top/bottom margin, $3 side margin (CSS lengths): prints the --pdf-options JSON
-  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"; icon=""
-  for c in "${LABS_FAVICON:-}" "$root/assets/drasticstatic-favicon.svg" "$HOME/code/drasticstatic.github.io/favicon.svg"; do
-    [ -n "$c" ] && [ -f "$c" ] && { icon="$c"; break; }
-  done
-  FOOT_REPO="$(basename "$root")" FOOT_ICON="$icon" FOOT_STAMP="printed $(TZ=America/New_York date '+%Y-%m-%d %H:%M') ET" python3 -I -c '
-import base64, json, os, sys
-fmt, tb, side = sys.argv[1:4]
-icon = os.environ["FOOT_ICON"]
-img = ""
-if icon:
-    img = "<img src=\x27data:image/svg+xml;base64,%s\x27 style=\x27width:10px;height:10px\x27>" % base64.b64encode(open(icon, "rb").read()).decode()
-foot = ("<div style=\x27width:100%%;box-sizing:border-box;font-size:7px;color:#5c1a2b;font-family:Helvetica,Arial,sans-serif;padding:0 %s;display:flex;align-items:center\x27>"
-        "<span style=\x27flex:1;display:flex;align-items:center;gap:5px\x27>%s<span>%s &middot; drasticstatic Labs</span></span>"
-        "<span style=\x27flex:1;text-align:center\x27>page <span class=\x27pageNumber\x27></span> of <span class=\x27totalPages\x27></span></span>"
-        "<span style=\x27flex:1;text-align:right\x27>%s</span></div>") % (side, img, os.environ["FOOT_REPO"], os.environ["FOOT_STAMP"])
-print(json.dumps({"format": fmt, "printBackground": True, "displayHeaderFooter": True, "headerTemplate": "<span></span>",
-                  "footerTemplate": foot, "margin": {"top": tb, "bottom": tb, "left": side, "right": side}}))
-' "$1" "$2" "$3"
+  TONE_DEEP="${TONE_DEEP:-}" sh "$FOOTER_SH" "$@"
 }
 run_md2pdf () { # md-to-pdf's own arguments; stops a render that sits idle for 150 s and runs it once more
-  perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" || { echo "render stalled or failed; trying once more" >&2; perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@"; }
+  perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null || { echo "render stalled or failed; trying once more" >&2; perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null; }
 }
 # ---- end of the fleet's render basics ---------------------------------------------------------------------------
 TONE_PRIMARY="${TONE_PRIMARY:-d9a441}"; TONE_DEEP="${TONE_DEEP:-334155}"; TONE_MID="${TONE_MID:-8a6a2a}"; TONE_TINT="${TONE_TINT:-f1f5f9}"

@@ -18,6 +18,7 @@ on:
       - "assets/icons-phosphor/**"
       - ".github/workflows/walkthroughs-pdf.yml"
       - "scripts/render-walkthrough-pdfs.sh"
+      - "scripts/pdf-footer.sh"
       - "sop-template/repo/scripts/mermaid-prerender.sh"
   workflow_dispatch:
 
