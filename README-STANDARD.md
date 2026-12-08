@@ -208,5 +208,6 @@ Not on GitHub? Tell any steward you know, or your helper, in your own words. A c
 | 2026-11-05 | *The unbound motif*: a chain whose middle link has opened; and `--subtitle ""`, a banner that says only its name |
 | 2026-11-12 | *The sign above the door*: a one-line description with a few emojis and topics filled in (up to 20), set at creation and checked whenever the README changes |
 | 2026-12-07 | *Scenes*: four motifs that are small places and not diagrams (`house`, `sheet`, `road`, `prism`), `--light` for a scene's one small light, and `--check` now warns when motion starts outside the reduced-motion block |
+| 2026-12-08 | A constellation may hold up to 60 stars, so a home with more than thirty repositories still gets one star for each; thirty or fewer draw exactly as before |
 
 <sub>Related: [`LUCID.md`](./LUCID.md) (how a page reads), [`ENTITIES.md`](./ENTITIES.md) (whom we name, and how), [`NAMES-POLICY.md`](./NAMES-POLICY.md) (what may be public), [`proposals-template/TONES.md`](./proposals-template/TONES.md) (colours), [`GITMOJI.md`](./GITMOJI.md) (commit subjects). Icons: Phosphor duotone (MIT). Diagrams: Mermaid (MIT). Words and script: MIT.</sub>

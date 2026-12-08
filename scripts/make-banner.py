@@ -375,12 +375,18 @@ def m_candles(t, rng, n):
 def m_constellation(t, rng, n):
     n = n or 10
     x0, y0, x1, y1 = ZONE
+    # A large sky (more than thirty stars, for a home with that many repositories): the stars start closer together,
+    # keep looking until every one has a place, and arrive over the same few seconds as thirty would. Thirty or fewer
+    # take exactly the numbers they always took, so every constellation drawn before comes out byte for byte the same.
+    big = n > 30
+    apart, tries_allowed = (62 * math.sqrt(30 / n), 20000) if big else (62, 4000)
+    star_step, link_step = (6.96 / (n - 1), 6.16 / (n - 2)) if big else (.24, .22)
     pts = []
     tries = 0
-    while len(pts) < n and tries < 4000:
+    while len(pts) < n and tries < tries_allowed:
         tries += 1
         p = (x0 + 14 + rng.random() * (x1 - x0 - 28), y0 + 12 + rng.random() * (y1 - y0 - 24))
-        if all(math.dist(p, q) > 62 - tries / 200 for q in pts):
+        if all(math.dist(p, q) > apart - tries / 200 for q in pts):
             pts.append(p)
     # a minimum spanning tree: every star reached, and no line crossing the whole sky
     seen, links = {0}, []
@@ -388,10 +394,10 @@ def m_constellation(t, rng, n):
         a, b = min(((i, j) for i in seen for j in range(len(pts)) if j not in seen), key=lambda ij: math.dist(pts[ij[0]], pts[ij[1]]))
         links.append((a, b))
         seen.add(b)
-    out = [line_path(f"M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}", t.dim, 1.6, start=.3 + i * .22) for i, (a, b) in enumerate(links)]
+    out = [line_path(f"M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}", t.dim, 1.6, start=.3 + i * link_step) for i, (a, b) in enumerate(links)]
     for i, (x, y) in enumerate(pts):
         size = 3 + rng.random() * 3.5 if i else 8
-        out.append(f'<circle class="arrive"{delay(.15 + i * .24)} cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{t.hi if i else t.line}"/>')
+        out.append(f'<circle class="arrive"{delay(.15 + i * star_step)} cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{t.hi if i else t.line}"/>')
     out.insert(0, halo(*pts[0], 13, t.hi))
     return out, f"{len(pts)} stars arrive and join into one constellation"
 
@@ -1154,7 +1160,7 @@ def main():
     ap.add_argument("--motif", choices=sorted(MOTIFS))
     ap.add_argument("--style", choices=sorted(STYLES),
                     help="a house style: waves for a front door, seed for a beginning; sets the motif, and brass unless --family or --palette says otherwise")
-    ap.add_argument("--count", type=int, help="how many stops, threads, waves, sides, stones, candles, blocks or stars")
+    ap.add_argument("--count", type=int, help="how many stops, threads, waves, sides, stones, candles, blocks or stars (3 to 30; a constellation, to 60)")
     ap.add_argument("--seed", help="geometry seed; defaults to the title")
     ap.add_argument("--accent", help="a lab desk's served organisation, as one hex colour: the kicker and the picture's last mark wear it (path, proposal)")
     ap.add_argument("--labels", help="proposal only: the numbers on the pages, comma-separated (000,001,003); sets how many pages")
@@ -1202,8 +1208,8 @@ def main():
         tone = Tone(FAMILIES[family], RAINBOW if family == "rainbow" else None, GROUNDS.get(family))
     else:
         ap.error("--family or --palette is required")
-    if a.count is not None and not 3 <= a.count <= 30:
-        ap.error("--count runs from 3 to 30")
+    if a.count is not None and not 3 <= a.count <= (60 if a.motif == "constellation" else 30):
+        ap.error("--count runs from 3 to 30 (a constellation, to 60)")
     if a.accent:
         accent = a.accent.strip().lstrip("#").lower()
         if not re.fullmatch(r"[0-9a-f]{6}", accent):
