@@ -36,6 +36,7 @@ What the fleet's hand-drawn banners taught, kept here so nobody relearns it:
     That is also why a banner from this script passes the public-lane tripwire.
 """
 import argparse
+import colorsys
 import hashlib
 import math
 import random
@@ -594,6 +595,328 @@ def m_proposal(t, rng, n):
     return out, f"{n} numbered pages settle on a desk, each taller than the last, a thread climbing over them, and a seal is pressed on the front page"
 
 
+# ---------------------------------------------------------------- scenes
+# A scene is a motif that is a small place and not a diagram: a house, a contact sheet, a road, a prism. Each carries its own
+# motion in its own <style>, inside the same reduced-motion block, and --count is still one mark for each thing counted
+# (a room, a frame, a lamp, a feather). Things that turn do so about the origin of a group that has been moved into place,
+# so no scene needs a transform-origin. --light gives a scene its one small light of another colour.
+def scene_style(inside, frames):
+    return ("<style>\n    @media (prefers-reduced-motion: no-preference) {\n      " + "\n      ".join(inside) + "\n    }\n    "
+            + "\n    ".join(frames) + "\n  </style>")
+
+
+def m_house(t, rng, n):
+    """A floor plan drawn in chalk: a room and a door for each thing counted, three fires, and a pilot light at the front door."""
+    n = n or 7
+    x0, y0, x1, y1 = ZONE
+    px0, py0, px1, py1 = x0 + 4, y0 + 2, x1 - 2, y1 - 16  # the plan; the pilot light stands below it, outside the front door
+    chalk, pilot = t.title, getattr(t, "light", None) or t.tint
+    rooms, cuts = [(px0, py0, px1, py1)], []
+    while len(rooms) < n:  # the largest room is divided, across its longer side, until there is a room for each
+        a0, b0, a1, b1 = rooms.pop(max(range(len(rooms)), key=lambda k: (rooms[k][2] - rooms[k][0]) * (rooms[k][3] - rooms[k][1])))
+        f = .36 + rng.random() * .28
+        if a1 - a0 >= (b1 - b0) * 1.2:
+            c = round(a0 + (a1 - a0) * f)
+            rooms += [(a0, b0, c, b1), (c, b0, a1, b1)]
+            cuts.append(("v", c, b0, b1))
+        else:
+            c = round(b0 + (b1 - b0) * f)
+            rooms += [(a0, b0, a1, c), (a0, c, a1, b1)]
+            cuts.append(("h", c, a0, a1))
+
+    def shared(a, b, least):
+        """The stretch of wall two rooms have in common, if it is long enough to hang a door in."""
+        if a[2] == b[0] or b[2] == a[0]:
+            lo, hi = max(a[1], b[1]), min(a[3], b[3])
+            if hi - lo >= least:
+                return "v", a[2] if a[2] == b[0] else a[0], lo, hi
+        if a[3] == b[1] or b[3] == a[1]:
+            lo, hi = max(a[0], b[0]), min(a[2], b[2])
+            if hi - lo >= least:
+                return "h", a[3] if a[3] == b[1] else a[1], lo, hi
+        return None
+
+    # the front door is in the bottom wall; every other room is reached from a room already reached, so no room is shut in
+    front = min((k for k in range(n) if rooms[k][3] == py1), key=lambda k: abs((rooms[k][0] + rooms[k][2]) / 2 - (px0 + (px1 - px0) * .42)))
+    fx = (rooms[front][0] + rooms[front][2]) / 2
+    doors, gaps, reached = [("h", py1, fx - 11, fx + 11, rooms[front])], {("h", py1): [(fx - 11, fx + 11)]}, [front]
+    for least in (34, 20, 9):
+        grew = True
+        while grew and len(reached) < n:
+            grew = False
+            for k in range(n):
+                if k in reached:
+                    continue
+                for j in reached:
+                    wall = shared(rooms[j], rooms[k], least)
+                    if wall:
+                        o, c, lo, hi = wall
+                        wide = min(20, (hi - lo) * .5)
+                        at = lo + wide / 2 + min(4, (hi - lo - wide) / 2) + rng.random() * max(hi - lo - wide - 8, 0)
+                        doors.append((o, c, at - wide / 2, at + wide / 2, rooms[k]))
+                        gaps.setdefault((o, c), []).append((at - wide / 2, at + wide / 2))
+                        reached.append(k)
+                        grew = True
+                        break
+
+    def bow(xa, ya, xb, yb):
+        """A wall drawn by hand is never quite straight."""
+        return f"Q{(xa + xb) / 2 + (rng.random() - .5) * 2.4:.1f} {(ya + yb) / 2 + (rng.random() - .5) * 2.4:.1f} {xb:.1f} {yb:.1f}"
+
+    def stroke(line, width, wait):
+        """Chalk: the line, and a thinner pull beside it that never lands quite on the first (so it is drawn twice, not copied)."""
+        return (f'<path class="wall" pathLength="100" d="{line()}" stroke-width="{width}"{delay(wait)}/>'
+                f'<path class="wall" pathLength="100" d="{line()}" stroke-width="{width * .42:.1f}" opacity=".45" transform="translate(1.2 1)"{delay(wait + .1)}/>')
+
+    g0, g1 = gaps[("h", py1)][0]
+
+    def outer():
+        return f"M{g1:.1f} {py1}" + bow(g1, py1, px1, py1) + bow(px1, py1, px1, py0) + bow(px1, py0, px0, py0) + bow(px0, py0, px0, py1) + bow(px0, py1, g0, py1)
+
+    def inner(o, c, lo, hi):
+        d, at = "", lo
+        for a, b in sorted(g for g in gaps.get((o, c), []) if lo <= g[0] and g[1] <= hi) + [(hi, hi)]:
+            if a - at > .5:
+                d += (f"M{c} {at:.1f}" + bow(c, at, c, a)) if o == "v" else (f"M{at:.1f} {c}" + bow(at, c, a, c))
+            at = b
+        return d
+    walls = [stroke(outer, 3.4, .3)] + [stroke(lambda cut=cut: inner(*cut), 2.3, .7 + i * .9 / max(n - 1, 1)) for i, cut in enumerate(cuts)]
+    leaves = []
+    for i, (o, c, lo, hi, room) in enumerate(doors):
+        wide, wait = hi - lo, 2.5 + i * 1.5 / n
+        inward = (room[0] == c) if o == "v" else (room[3] == c)  # which side of the wall the door's own room is on
+        place = (f"translate({c} {lo:.1f}) rotate(90)" if o == "v" else f"translate({lo:.1f} {c})") + ("" if inward else " scale(1 -1)")
+        tx, ty = wide * math.cos(math.radians(76)), -wide * math.sin(math.radians(76))
+        leaves.append(f'<g transform="{place}"><path class="swing"{delay(wait)} d="M0 0L{tx:.1f} {ty:.1f}" stroke-width="2.3"/>'
+                      f'<path class="arrive"{delay(wait + .55)} d="M{tx:.1f} {ty:.1f}A{wide:.1f} {wide:.1f} 0 0 1 {wide:.1f} 0" stroke-width="1" opacity=".5"/></g>')
+    # three fires: one at the heart of the plan, and one in each of the two largest rooms left
+    mid = ((px0 + px1) / 2, (py0 + py1) / 2)
+    by_heart = sorted(range(n), key=lambda k: math.dist(mid, ((rooms[k][0] + rooms[k][2]) / 2, (rooms[k][1] + rooms[k][3]) / 2)))
+    lit = by_heart[:1] + sorted(by_heart[1:], key=lambda k: -(rooms[k][2] - rooms[k][0]) * (rooms[k][3] - rooms[k][1]))[:2]
+    flame = ("M0 0C-.36 0 -.43 -.34 -.21 -.56C-.12 -.66 -.1 -.8 -.02 -1C.04 -.82 .3 -.66 .34 -.36C.37 -.16 .22 0 0 0Z")
+    fires = []
+    for i, k in enumerate(lit):
+        a0, b0, a1, b1 = rooms[k]
+        tall = min(46 if i == 0 else 34, (b1 - b0) * .56, (a1 - a0) * .8)
+        x, y = (a0 + a1) / 2, (b0 + b1) / 2 + tall * .52
+        fires.append(f'<g transform="translate({x:.1f} {y:.1f})"><g class="kindle"{delay(4.7 + i * .4)}>'
+                     f'<circle cy="{-tall * .45:.1f}" r="{tall * 1.7:.1f}" fill="url(#warm)"/>'
+                     f'<ellipse rx="{tall * .5:.1f}" ry="{tall * .15:.1f}" fill="none" stroke="{chalk}" stroke-width="1.4" opacity=".75"/>'
+                     f'<g class="flicker"{delay(6.2 + i * .7)}><g transform="scale({tall:.1f})"><path d="{flame}" fill="{t.line}"/>'
+                     f'<path d="{flame}" fill="{t.hi}" transform="translate(.03 -.03) scale(.56)"/>'
+                     f'<path d="M-.2 -.05C-.12 -.2 .12 -.2 .2 -.05C.1 .02 -.1 .02 -.2 -.05Z" fill="{pilot}"/></g></g></g></g>')
+    out = [scene_style([".wall { stroke-dasharray: 100; animation: draw 1.1s cubic-bezier(.4,0,.2,1) both; }",
+                        ".swing { animation: swing 1s cubic-bezier(.3,1.2,.5,1) both; }",
+                        ".kindle { animation: kindle .7s cubic-bezier(.2,1.4,.4,1) both; }",
+                        ".flicker { animation: flicker 2.6s steps(8) infinite; }"],
+                       ["@keyframes swing { 0% { opacity: 0; transform: rotate(76deg) } 30% { opacity: 1; transform: rotate(76deg) } 100% { opacity: 1; transform: none } }",
+                        "@keyframes kindle { from { opacity: 0; transform: scale(.2) } to { opacity: 1; transform: none } }",
+                        "@keyframes flicker { 0%, 100% { transform: none } 25% { transform: scale(.94,1.06) skewX(-2.5deg) } "
+                        "55% { transform: scale(1.05,.95) skewX(2deg) } 80% { transform: scale(.98,1.03) } }"]),
+           f'<defs><radialGradient id="warm"><stop offset="0" stop-color="#{t.line}" stop-opacity=".42"/><stop offset="1" stop-color="#{t.line}" stop-opacity="0"/></radialGradient></defs>',
+           f'<g fill="none" stroke="{chalk}" stroke-linecap="round" stroke-linejoin="round" opacity=".93">{"".join(walls)}{"".join(leaves)}</g>']
+    out += fires
+    out.append(halo(fx, py1 + 10, 6, pilot))
+    out.append(f'<circle class="arrive"{delay(.1)} cx="{fx:.1f}" cy="{py1 + 10:.1f}" r="4.2" fill="{pilot}"/>')
+    return out, (f"a floor plan drawn in chalk, with {n} rooms, a door for each swinging open, three fires lit in turn, "
+                 "and a small pilot light at the front door")
+
+def m_sheet(t, rng, n):
+    """A contact sheet: strips of film side by side, a frame for each thing counted, candles running across the frames,
+    and a grease-pencil ring round the last one. The candles are illustration, never data."""
+    n = n or 8
+    x0, y0, x1, y1 = ZONE
+    rows = 1 if n <= 5 else 2 if n <= 12 else 3
+    per = math.ceil(n / rows)
+    gap, end, between = 7, 9, 9
+    fw = min((x1 - x0 - 2 * end - (per - 1) * gap) / per, 118)
+    fh = fw * 2 / 3
+    band = max(fh * .2, 7)
+    tall = fh + 2 * band
+    top = (y0 + y1) / 2 - (rows * tall + (rows - 1) * between) / 2
+    each = 3 if fw >= 60 else 2 if fw >= 34 else 1  # candles in a frame
+    v, walk = 0.0, []
+    for _ in range(n * each):
+        o = v
+        v += (rng.random() - .38) * .9
+        walk.append((o, v, max(o, v) + rng.random() * .4, min(o, v) - rng.random() * .4))
+    spans = [(min(c[3] for c in walk[i:i + each]), max(c[2] for c in walk[i:i + each])) for i in range(0, n * each, each)]
+    unit = (fh - 12) / max(b - a for a, b in spans)  # one scale for every frame; each frame is centred on its own candles
+    film, cw = mix(t.ground_a, t.line, .24), fw / (each * 2.1)
+    strips, k, ring = [], 0, ""
+    for r in range(rows):
+        count = min(per, n - k)
+        wide = count * fw + (count - 1) * gap + 2 * end
+        sx = x0 + (x1 - x0 - wide) * (rng.random() * .6 if count < per else .5)
+        sy = top + r * (tall + between)
+        hw, hh, pitch = fw / 8.5, band * .46, wide / round(wide / (fw / 4))
+        holes = "".join(f"M{sx + (j + .5) * pitch - hw / 2:.1f} {y:.1f}h{hw:.1f}v{hh:.1f}h{-hw:.1f}z"
+                        for j in range(round(wide / pitch)) for y in (sy + (band - hh) / 2, sy + tall - (band + hh) / 2))
+        marks = [f'<rect x="{sx:.1f}" y="{sy:.1f}" width="{wide:.1f}" height="{tall:.1f}" rx="2.5" fill="{film}"/><path d="{holes}" fill="{t.ground_b}"/>']
+        for j in range(count):
+            fx, fy, wait = sx + end + j * (fw + gap), sy + band, .4 + k * 2.6 / n
+            box = f'x="{fx:.1f}" y="{fy:.1f}" width="{fw:.1f}" height="{fh:.1f}"'
+            inside = ""
+            for c in range(each):
+                o, cl, h, l = (fy + fh / 2 - (q - sum(spans[k]) / 2) * unit for q in walk[k * each + c])
+                cx, up = fx + fw * (c + .5) / each, cl <= o  # on the page, up is a smaller y
+                colour = t.line if up else t.dim
+                body = f'fill="{colour}"' if up else f'fill="{t.pit}" stroke="{colour}" stroke-width="1.3"'
+                inside += (f'<path d="M{cx:.1f} {h:.1f}V{l:.1f}" stroke="{colour}" stroke-width="1.3"/>'
+                           f'<rect x="{cx - cw / 2:.1f}" y="{min(o, cl):.1f}" width="{cw:.1f}" height="{max(abs(o - cl), 2):.1f}" {body}/>')
+            marks.append(f'<g class="arrive"{delay(wait)}><rect {box} fill="{t.pit}" stroke="{t.dim}" stroke-width="1"/>{inside}</g>'
+                         f'<rect class="flash"{delay(wait)} {box} fill="{t.title}"/>')
+            k += 1
+            if k == n:  # the photographer's choice: a ring in grease pencil, drawn by hand, its end running past its start
+                mx, my, a0 = fx + fw / 2, fy + fh / 2, 200 + rng.random() * 30
+                pts = []
+                for i in range(15):
+                    a, m = math.radians(a0 + i * 400 / 14), 1 + .11 * i / 14 + (rng.random() - .5) * .05
+                    pts.append((mx + fw * .64 * m * math.cos(a), my + fh * .78 * m * math.sin(a)))
+                d = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}" + "".join(
+                    f"Q{pts[i][0]:.1f} {pts[i][1]:.1f} {(pts[i][0] + pts[i + 1][0]) / 2:.1f} {(pts[i][1] + pts[i + 1][1]) / 2:.1f}" for i in range(1, 14))
+                ring = f'<rect class="lightbox" {box} fill="{t.line}"/>' + line_path(d, t.title, 2.6, cls="pick", start=3.3)
+        strips.append(f'<g transform="rotate({(rng.random() - .5) * 1.5:.2f} {sx + wide / 2:.1f} {sy + tall / 2:.1f})">{"".join(marks)}{ring if k == n else ""}</g>')
+    out = [scene_style([".flash { animation: flash .9s ease-out forwards; }",
+                        ".pick { stroke-dasharray: 100; animation: draw .9s cubic-bezier(.4,0,.2,1) both; }",
+                        ".lightbox { animation: lightbox 7s steps(42) 4.6s infinite; }"],
+                       ["@keyframes flash { from { opacity: .85 } to { opacity: 0 } }",
+                        "@keyframes lightbox { 0%, 100% { opacity: 0 } 50% { opacity: .16 } }",
+                        ".flash, .lightbox { opacity: 0 }"])]
+    return out + strips, (f"a contact sheet of {n} frames, exposed one by one, with candles running across them and a grease-pencil ring "
+                          "round the last; the candles are illustration, not data")
+
+
+def m_road(t, rng, n):
+    """A road at night: a lamp for each thing counted comes on, near to far; the faint stars come out along the Milky Way, which
+    meets the road where it ends; then first light at the horizon. The seven bright stars are placed as the Southern Cross and its
+    Pointers, from approximate positions: a southern sky. A banner for a northern road would want other stars."""
+    n = n or 7
+    lamp, star = getattr(t, "light", None) or t.hi, t.title
+    hz, foot = 166.0, 252.0
+    vx = 748 + rng.random() * 24
+    p = ((1016 + rng.random() * 36, foot), (1000, 214), (vx + 170, hz + 12), (vx, hz))  # the middle of the road, near to far
+
+    def at(u):
+        return tuple((1 - u) ** 3 * p[0][i] + 3 * (1 - u) ** 2 * u * p[1][i] + 3 * (1 - u) * u ** 2 * p[2][i] + u ** 3 * p[3][i] for i in (0, 1))
+
+    def across(s):
+        """The middle of the road at a nearness s: 1 at the foot of the picture, 0 at the horizon."""
+        y, lo, hi = hz + s * (foot - hz), 0.0, 1.0
+        for _ in range(24):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if at(m)[1] > y else (lo, m)
+        return at(lo)[0], y
+
+    def half(s):
+        return 86 * s + .8
+    near = (1, .8, .62, .46, .33, .22, .13, .06, 0)
+    road = ("M" + " L".join(f"{across(s)[0] + half(s):.1f} {across(s)[1]:.1f}" for s in near)
+            + " L" + " L".join(f"{across(s)[0] - half(s):.1f} {across(s)[1]:.1f}" for s in reversed(near)) + "Z")
+    dashes = ""
+    for j in range(13):
+        a, b = .97 * .78 ** j, .97 * .78 ** j * .88
+        (ax, ay), (bx, by) = across(a), across(b)
+        dashes += f"M{ax - 1.7 * a:.1f} {ay:.1f}L{ax + 1.7 * a:.1f} {ay:.1f}L{bx + 1.7 * b:.1f} {by:.1f}L{bx - 1.7 * b:.1f} {by:.1f}Z"
+    # the sky: the Milky Way climbs from where the road ends; the Cross and the Pointers lie along it
+    lean = -38  # steeper than the line of lamp heads, so no lamp stands in front of the Cross
+    dx, dy = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    dots = {1.1: "", 1.7: "", 2.4: ""}
+    for i in range(78):
+        if i < 58:
+            u, off = 26 + rng.random() * 250, rng.gauss(0, 15)
+            x, y = vx + u * dx - off * dy, hz + u * dy + off * dx
+        else:
+            x, y = 690 + rng.random() * 500, 10 + rng.random() * 132
+        size = (1.1, 1.1, 1.1, 1.7, 1.7, 2.4)[int(rng.random() * 6)]
+        if 668 < x < 1192 and 8 < y < hz - 9:
+            dots[size] += f"M{x:.1f} {y:.1f}h.01"
+    faint = "".join(f'<path d="{d}" stroke-width="{w}" opacity="{.38 + w * .22:.2f}"/>' for w, d in dots.items() if d)
+    cx, cy, turn = vx + 186 * dx, hz + 186 * dy, math.radians(180 + lean - 176.5)  # the Pointers lie down the band from the Cross
+    bright = ""
+    for i, (ex, ny, r) in enumerate(((.42, 3.3, 2.2), (-2.2, -.1, 2.0), (-.15, -2.7, 1.8), (1.85, -1.1, 1.3), (1.08, .6, .9), (-11.7, .6, 2.2), (-16.2, 1.0, 2.6))):
+        x, y = cx + 7 * (ex * math.cos(turn) - ny * math.sin(turn)), cy + 7 * (ex * math.sin(turn) + ny * math.cos(turn))
+        bright += f'<circle{" class=" + chr(34) + "twinkle" + chr(34) if i == 6 else ""} cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>'
+    land = "M640 %.1f" % (hz + 1) + "".join(
+        f"L{x} {hz + 1 - min(1, abs(x - vx) / 130) * (3 + 5 * (1 + math.sin(x / 83 + vx)) / 2 + 3 * (1 + math.sin(x / 37)) / 2):.1f}" for x in range(660, 1201, 30)) + f"V{H}H640Z"
+    lamps = []
+    q = (.075 / .9) ** (1 / (n - 1))
+    for i in range(n):
+        s = .9 * q ** i
+        mx, y = across(s)
+        bx, topy = mx + half(s) + 15 * s, hz - 1.3 * (y - hz)
+        hx, hy = bx - 22 * s, topy - 3 * s
+        breath = ' class="b478"' if i == 0 else ""
+        lamps.append(f'<g class="arrive"{delay(.6 + i * 2.4 / n)}><ellipse cx="{bx - 34 * s:.1f}" cy="{y - 2 * s:.1f}" rx="{64 * s + 2:.1f}" ry="{12 * s + 1:.1f}" fill="url(#lamp)" opacity=".8"/>'
+                     f'<path d="M{bx:.1f} {y:.1f}V{topy + 6 * s:.1f}Q{bx:.1f} {topy - 3 * s:.1f} {hx:.1f} {hy:.1f}" fill="none" stroke="{mix(t.ground_a, t.tint, .42)}" stroke-width="{max(2.6 * s, .8):.1f}" stroke-linecap="round"/>'
+                     f'<circle{breath} cx="{hx:.1f}" cy="{hy:.1f}" r="{30 * s + 3:.1f}" fill="url(#lamp)"/><circle cx="{hx:.1f}" cy="{hy:.1f}" r="{max(4.4 * s, 1.1):.1f}" fill="{lamp}"/></g>')
+    dawn, dark = mix(lamp, t.tint, .45), mix(t.ground_b, "000000", .4)
+    out = [scene_style([".night { animation: arrive 3.4s ease-in 1.2s both; }",
+                        ".firstlight { animation: arrive 2.6s ease-out 4s both; }",
+                        ".b478 { transform-box: fill-box; transform-origin: center; animation: b478 19s steps(40) 7s infinite; }",
+                        ".twinkle { animation: twinkle 5s steps(30) 2s infinite; }"],
+                       ["@keyframes b478 { 0%, 100% { transform: scale(1) } 21%, 58% { transform: scale(1.18) } }",
+                        "@keyframes twinkle { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }"]),
+           f'<defs><radialGradient id="lamp"><stop offset="0" stop-color="#{lamp}" stop-opacity=".5"/><stop offset="1" stop-color="#{lamp}" stop-opacity="0"/></radialGradient>'
+           f'<radialGradient id="milk"><stop offset="0" stop-color="#{star}" stop-opacity=".17"/><stop offset="1" stop-color="#{star}" stop-opacity="0"/></radialGradient>'
+           f'<radialGradient id="first"><stop offset="0" stop-color="#{dawn}" stop-opacity=".62"/><stop offset="1" stop-color="#{dawn}" stop-opacity="0"/></radialGradient>'
+           f'<linearGradient id="land" gradientUnits="userSpaceOnUse" x1="640" y1="0" x2="780" y2="0"><stop offset="0" stop-color="#{dark}" stop-opacity="0"/><stop offset="1" stop-color="#{dark}"/></linearGradient></defs>',
+           f'<g class="night"><ellipse cx="{vx + 140 * dx:.1f}" cy="{hz + 140 * dy:.1f}" rx="190" ry="38" fill="url(#milk)" transform="rotate({lean} {vx + 140 * dx:.1f} {hz + 140 * dy:.1f})"/>'
+           f'<g fill="none" stroke="{star}" stroke-linecap="round">{faint}</g></g>',
+           f'<g fill="{star}">{bright}</g>',
+           f'<ellipse class="firstlight" cx="{vx + 215:.1f}" cy="{hz + 4}" rx="310" ry="40" fill="url(#first)"/>',
+           f'<path d="{land}" fill="url(#land)"/>',
+           f'<path d="{road}" fill="{mix(t.ground_b, t.tint, .1)}"/><path d="{dashes}" fill="{star}" opacity=".5"/>']
+    return out + lamps[::-1], (f"a road at night, where {n} lamps come on one by one, near to far; the faint stars come out along the Milky Way, "
+                               "which meets the road where it ends; then first light at the horizon")
+
+
+def m_prism(t, rng, n):
+    """Light enters a prism and leaves as feathers, one for each thing counted and each its own colour, laid down like watercolour."""
+    n = n or 7
+    rx, ry, ink = 770, 159, t.title  # where the light leaves the glass
+
+    def room(a):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        return min((1166 - rx) / ca, (ry - 26) / -sa if sa < 0 else 9e9, (226 - ry) / sa if sa > 0 else 9e9, 400)
+    lo, hi = 0.0, 2e4
+    for _ in range(40):  # the short feathers at the top get more of the fan each, so they do not crowd
+        k, a, angles = (lo + hi) / 2, -66.0, [-66.0]
+        for _ in range(n - 1):
+            a = min(a + k / (room(a) * .68), 80)
+            angles.append(a)
+        lo, hi = (k, hi) if a < 14 else (lo, k)
+    out = [scene_style([".beam { stroke-dasharray: 100; animation: draw .9s ease-out both; }",
+                        ".fan { animation: fan .8s cubic-bezier(.2,.9,.3,1) both; }",
+                        ".stir { animation: stir 9s steps(27) 5s infinite; }",
+                        ".glint { animation: glint 6s steps(36) 4s infinite; }"],
+                       ["@keyframes fan { from { opacity: 0; transform: rotate(-12deg) scale(.4) } to { opacity: 1; transform: none } }",
+                        "@keyframes stir { 0%, 100% { transform: none } 50% { transform: rotate(2.4deg) } }",
+                        "@keyframes glint { 0%, 100% { opacity: .5 } 50% { opacity: 1 } }"]),
+           f'<g fill="none" stroke="{ink}" stroke-linecap="round"><path class="beam" pathLength="100" d="M650 186L734 159" stroke-width="7" opacity=".14"{delay(.2)}/>'
+           f'<path class="beam" pathLength="100" d="M650 186L734 159" stroke-width="2.2"{delay(.2)}/><path class="arrive" d="M734 159H770" stroke-width="1.6" opacity=".45"{delay(.9)}/></g>',
+           f'<path class="arrive" d="M752 128L716 190H788Z" fill="{t.tint}" fill-opacity=".1" stroke="{ink}" stroke-width="1.6" stroke-linejoin="round"{delay(.2)}/>',
+           f'<path class="glint" d="M745 147L728 177" fill="none" stroke="{ink}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>']
+    for i, a in enumerate(angles):
+        reach = room(a) * (.86 + rng.random() * .1)
+        f = min(max(reach * .48, 78), 150, reach - 30)
+        start, wv = reach - f, f * .25
+        c = f * .08 * (1 if a < -24 else -1)  # feathers curl away from the middle of the fan
+        hue = mix("".join(f"{round(v * 255):02x}" for v in colorsys.hls_to_rgb(((348 + i * 302 / (n - 1)) % 360) / 360, .7, .62)), t.tint, .1)
+        vane = (f"M{f * .14:.1f} {-c * .45:.1f}C{f * .3:.1f} {-wv * .62 - c * 1.2:.1f} {f * .7:.1f} {-wv * .5 - c * 1.2:.1f} {f:.1f} 0"
+                f"C{f * .74:.1f} {wv * .42 - c * 1.2:.1f} {f * .36:.1f} {wv * .5 - c * 1.2:.1f} {f * .14:.1f} {-c * .45:.1f}Z")
+        slits = (f"M{f * .5:.1f} {-wv * .58 - c:.1f}L{f * .44:.1f} {-c - 1.5:.1f}M{f * .69:.1f} {wv * .42 - c * .9:.1f}L{f * .61:.1f} {-c * .9 + 1.5:.1f}")
+        feather = (f'<path d="{vane}" fill="none" stroke="{hue}" stroke-width="{wv * .42:.1f}" stroke-linejoin="round" opacity=".13"/>'
+                   f'<path d="{vane}" fill="{hue}" fill-opacity=".5" stroke="{hue}" stroke-opacity=".8" stroke-width="1.1"/>'
+                   f'<path d="{slits}" fill="none" stroke="{t.ground_a}" stroke-width="1.5" stroke-linecap="round"/>'
+                   f'<path d="M0 0Q{f * .5:.1f} {-c * 2:.1f} {f:.1f} 0" fill="none" stroke="{mix(hue, "ffffff", .6)}" stroke-width="1.4" stroke-linecap="round"/>')
+        if i == n - 1:
+            feather = f'<g class="stir">{feather}</g>'
+        out.append(f'<g transform="translate({rx} {ry}) rotate({a:.1f})"><g class="fan"{delay(1 + i * 2.4 / n)}><path d="M12 0H{start:.1f}" stroke="{hue}" stroke-width="1.2" opacity=".4"/>'
+                   f'<g transform="translate({start:.1f} 0)">{feather}</g></g></g>')
+    return out, f"light enters a prism and leaves as {n} feathers, each its own colour, fanning out one by one"
+
+
 MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "mycelium": (m_mycelium, "a network: people or repositories that feed each other"),
           "seed": (m_seed, "a beginning: thin threads leave one point and find each other"),
@@ -604,7 +927,14 @@ MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "chain": (m_chain, "a blockchain repository: linked blocks; illustration only, never a real chain's data"),
           "unbound": (m_unbound, "getting free: a chain whose middle link has opened, its ends lifting apart, light through the gap"),
           "proposal": (m_proposal, "a proposals repository: numbered pages on a desk, a thread over them, a seal on the front page (--labels, --glyph, --accent)"),
-          "constellation": (m_constellation, "a library or a map: many things, one sky")}
+          "constellation": (m_constellation, "a library or a map: many things, one sky"),
+          "house": (m_house, "a scene, a home with rooms: a floor plan in chalk, a door for each (--count), three fires, a pilot light (--light)"),
+          "sheet": (m_sheet, "a scene, a photographer who trades: a contact sheet, a frame for each (--count), candles across them, one ringed"),
+          "road": (m_road, "a scene, a night road: a lamp for each (--count, coloured by --light) under the Milky Way, then first light"),
+          "prism": (m_prism, "a scene, light becoming many: a prism, and a feather of its own colour for each (--count)")}
+
+# The scenes: each a small place of its own, never picked from a title, only asked for.
+SCENES = ("house", "sheet", "road", "prism")
 
 # A house style is a whole look the lab has settled on: one motif, and brass on slate unless a family is named.
 STYLES = {"waves": ("waves", "a front door: a sun held by an open circle, waves drawing in beneath it"),
@@ -705,6 +1035,11 @@ def lint_svg(text):
         bad.append("moves without honouring prefers-reduced-motion")
     if not re.search(r"<title\b|aria-label", text):
         bad.append("has no <title> or aria-label")
+    # A scene carries its own <style>, so this is looked for and not assumed: what starts an animation sits inside the
+    # no-preference block (a banner that instead switches motion off in a "reduce" block is left to its own way).
+    outside = re.sub(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", text)
+    if "prefers-reduced-motion" in text and not re.search(r"prefers-reduced-motion\s*:\s*reduce", text) and re.search(r"animation\s*:", outside):
+        warn.append("starts an animation outside the prefers-reduced-motion block, so it would move for a reader who asked for less")
     if re.search(r"<filter\b|filter\s*:", text):
         warn.append("uses a filter or blur, the most expensive thing an SVG can repaint")
     if len(text.encode()) > 64 * 1024:
@@ -824,6 +1159,7 @@ def main():
     ap.add_argument("--accent", help="a lab desk's served organisation, as one hex colour: the kicker and the picture's last mark wear it (path, proposal)")
     ap.add_argument("--labels", help="proposal only: the numbers on the pages, comma-separated (000,001,003); sets how many pages")
     ap.add_argument("--glyph", choices=sorted(GLYPHS), help="proposal only: what the seal says")
+    ap.add_argument("--light", help="scenes only: the one small light of another colour, as one hex colour (house: the pilot light; road: the lamps)")
     ap.add_argument("--out", help="write here; default is standard output")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--check", nargs="+", metavar="SVG")
@@ -876,13 +1212,17 @@ def main():
         tone.kicker = legible(accent, tone.ground_a if luminance(tone.ground_a) > luminance(tone.ground_b) else tone.ground_b, 4.5)
     if a.glyph:
         tone.glyph = a.glyph
+    if a.light:
+        tone.light = a.light.strip().lstrip("#").lower()
+        if not re.fullmatch(r"[0-9a-f]{6}", tone.light):
+            ap.error("--light takes one hex colour")
     if a.labels:
         tone.labels = [x.strip() for x in a.labels.split(",") if x.strip()]
         if not 1 <= len(tone.labels) <= 8 or not all(re.fullmatch(r"[\w.-]{1,5}", x) for x in tone.labels):
             ap.error("--labels takes one to eight short numbers")
     # Left out, the motif comes from the title. The pick runs over the seven original motifs, so a banner first drawn
-    # before the styles existed still comes out the same; seed, chain, unbound and proposal are reached only by asking for them.
-    pick = sorted(k for k in MOTIFS if k not in ("seed", "chain", "unbound", "proposal"))
+    # before the styles existed still comes out the same; seed, chain, unbound, proposal and the scenes are reached only by asking.
+    pick = sorted(k for k in MOTIFS if k not in ("seed", "chain", "unbound", "proposal") + SCENES)
     motif = a.motif or (STYLES[a.style][0] if a.style else
                         pick[int(hashlib.sha256((a.seed or a.title).encode()).hexdigest(), 16) % len(pick)])
 
