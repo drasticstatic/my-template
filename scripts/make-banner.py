@@ -663,21 +663,24 @@ def m_house(t, rng, n):
         """A wall drawn by hand is never quite straight."""
         return f"Q{(xa + xb) / 2 + (rng.random() - .5) * 2.4:.1f} {(ya + yb) / 2 + (rng.random() - .5) * 2.4:.1f} {xb:.1f} {yb:.1f}"
 
-    def stroke(d, width, cls, wait):
-        """Chalk: the line, and a thinner pull beside it that never lands quite on the first."""
-        return (f'<path class="{cls}" pathLength="100" d="{d}" stroke-width="{width}"{delay(wait)}/>'
-                f'<path class="{cls}" pathLength="100" d="{d}" stroke-width="{width * .45:.1f}" opacity=".4" transform="translate(1.3 1.1)"{delay(wait + .08)}/>')
+    def stroke(line, width, wait):
+        """Chalk: the line, and a thinner pull beside it that never lands quite on the first (so it is drawn twice, not copied)."""
+        return (f'<path class="wall" pathLength="100" d="{line()}" stroke-width="{width}"{delay(wait)}/>'
+                f'<path class="wall" pathLength="100" d="{line()}" stroke-width="{width * .42:.1f}" opacity=".45" transform="translate(1.2 1)"{delay(wait + .1)}/>')
 
     g0, g1 = gaps[("h", py1)][0]
-    outer = (f"M{g1:.1f} {py1}" + bow(g1, py1, px1, py1) + bow(px1, py1, px1, py0) + bow(px1, py0, px0, py0) + bow(px0, py0, px0, py1) + bow(px0, py1, g0, py1))
-    walls = [stroke(outer, 3.4, "wall", .3)]
-    for i, (o, c, lo, hi) in enumerate(cuts):
+
+    def outer():
+        return f"M{g1:.1f} {py1}" + bow(g1, py1, px1, py1) + bow(px1, py1, px1, py0) + bow(px1, py0, px0, py0) + bow(px0, py0, px0, py1) + bow(px0, py1, g0, py1)
+
+    def inner(o, c, lo, hi):
         d, at = "", lo
         for a, b in sorted(g for g in gaps.get((o, c), []) if lo <= g[0] and g[1] <= hi) + [(hi, hi)]:
             if a - at > .5:
                 d += (f"M{c} {at:.1f}" + bow(c, at, c, a)) if o == "v" else (f"M{at:.1f} {c}" + bow(at, c, a, c))
             at = b
-        walls.append(stroke(d, 2.3, "wall", .9 + i * 1.2 / max(n - 1, 1)))
+        return d
+    walls = [stroke(outer, 3.4, .3)] + [stroke(lambda cut=cut: inner(*cut), 2.3, .9 + i * 1.2 / max(n - 1, 1)) for i, cut in enumerate(cuts)]
     leaves = []
     for i, (o, c, lo, hi, room) in enumerate(doors):
         wide, wait = hi - lo, 2.3 + i * 1.6 / n
@@ -737,8 +740,9 @@ def m_sheet(t, rng, n):
         o = v
         v += (rng.random() - .38) * .9
         walk.append((o, v, max(o, v) + rng.random() * .4, min(o, v) - rng.random() * .4))
-    lo, hi = min(c[3] for c in walk), max(c[2] for c in walk)
-    film, cw = mix(t.ground_a, t.line, .17), fw / (each * 2.1)
+    spans = [(min(c[3] for c in walk[i:i + each]), max(c[2] for c in walk[i:i + each])) for i in range(0, n * each, each)]
+    unit = (fh - 12) / max(b - a for a, b in spans)  # one scale for every frame; each frame is centred on its own candles
+    film, cw = mix(t.ground_a, t.line, .24), fw / (each * 2.1)
     strips, k, ring = [], 0, ""
     for r in range(rows):
         count = min(per, n - k)
@@ -754,7 +758,7 @@ def m_sheet(t, rng, n):
             box = f'x="{fx:.1f}" y="{fy:.1f}" width="{fw:.1f}" height="{fh:.1f}"'
             inside = ""
             for c in range(each):
-                o, cl, h, l = (fy + fh - 5 - (q - lo) / ((hi - lo) or 1) * (fh - 10) for q in walk[k * each + c])
+                o, cl, h, l = (fy + fh / 2 - (q - sum(spans[k]) / 2) * unit for q in walk[k * each + c])
                 cx, up = fx + fw * (c + .5) / each, cl <= o  # on the page, up is a smaller y
                 colour = t.line if up else t.dim
                 body = f'fill="{colour}"' if up else f'fill="{t.pit}" stroke="{colour}" stroke-width="1.3"'
@@ -771,13 +775,13 @@ def m_sheet(t, rng, n):
                     pts.append((mx + fw * .64 * m * math.cos(a), my + fh * .78 * m * math.sin(a)))
                 d = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}" + "".join(
                     f"Q{pts[i][0]:.1f} {pts[i][1]:.1f} {(pts[i][0] + pts[i + 1][0]) / 2:.1f} {(pts[i][1] + pts[i + 1][1]) / 2:.1f}" for i in range(1, 14))
-                ring = f'<rect class="lightbox" {box} fill="{t.title}"/>' + line_path(d, t.title, 3, cls="pick", start=3.3)
+                ring = f'<rect class="lightbox" {box} fill="{t.line}"/>' + line_path(d, t.title, 2.6, cls="pick", start=3.3)
         strips.append(f'<g transform="rotate({(rng.random() - .5) * 1.5:.2f} {sx + wide / 2:.1f} {sy + tall / 2:.1f})">{"".join(marks)}{ring if k == n else ""}</g>')
     out = [scene_style([".flash { animation: flash .9s ease-out forwards; }",
                         ".pick { stroke-dasharray: 100; animation: draw .9s cubic-bezier(.4,0,.2,1) both; }",
                         ".lightbox { animation: lightbox 7s steps(42) 4.6s infinite; }"],
                        ["@keyframes flash { from { opacity: .85 } to { opacity: 0 } }",
-                        "@keyframes lightbox { 0%, 100% { opacity: 0 } 50% { opacity: .1 } }",
+                        "@keyframes lightbox { 0%, 100% { opacity: 0 } 50% { opacity: .16 } }",
                         ".flash, .lightbox { opacity: 0 }"])]
     return out + strips, (f"a contact sheet: {n} frames are exposed one by one, candles running across them, and a grease-pencil ring "
                           "marks the last; the candles are illustration, not data")
@@ -853,12 +857,12 @@ def m_road(t, rng, n):
                         "@keyframes twinkle { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }"]),
            f'<defs><radialGradient id="lamp"><stop offset="0" stop-color="#{lamp}" stop-opacity=".5"/><stop offset="1" stop-color="#{lamp}" stop-opacity="0"/></radialGradient>'
            f'<radialGradient id="milk"><stop offset="0" stop-color="#{star}" stop-opacity=".17"/><stop offset="1" stop-color="#{star}" stop-opacity="0"/></radialGradient>'
-           f'<radialGradient id="first"><stop offset="0" stop-color="#{dawn}" stop-opacity=".55"/><stop offset="1" stop-color="#{dawn}" stop-opacity="0"/></radialGradient>'
+           f'<radialGradient id="first"><stop offset="0" stop-color="#{dawn}" stop-opacity=".62"/><stop offset="1" stop-color="#{dawn}" stop-opacity="0"/></radialGradient>'
            f'<linearGradient id="land" gradientUnits="userSpaceOnUse" x1="640" y1="0" x2="780" y2="0"><stop offset="0" stop-color="#{dark}" stop-opacity="0"/><stop offset="1" stop-color="#{dark}"/></linearGradient></defs>',
            f'<g class="night"><ellipse cx="{vx + 255 * dx:.1f}" cy="{hz + 255 * dy:.1f}" rx="300" ry="36" fill="url(#milk)" transform="rotate(-18 {vx + 255 * dx:.1f} {hz + 255 * dy:.1f})"/>'
            f'<g fill="none" stroke="{star}" stroke-linecap="round">{faint}</g></g>',
            f'<g fill="{star}">{bright}</g>',
-           f'<ellipse class="firstlight" cx="{vx + 90:.1f}" cy="{hz + 6}" rx="380" ry="54" fill="url(#first)"/>',
+           f'<ellipse class="firstlight" cx="{vx + 215:.1f}" cy="{hz + 4}" rx="310" ry="40" fill="url(#first)"/>',
            f'<path d="{land}" fill="url(#land)"/>',
            f'<path d="{road}" fill="{mix(t.ground_b, t.tint, .1)}"/><path d="{dashes}" fill="{star}" opacity=".5"/>']
     return out + lamps[::-1], (f"a road at night: {n} lamps come on one by one, near to far; the faint stars come out along the Milky Way, "
@@ -868,7 +872,18 @@ def m_road(t, rng, n):
 def m_prism(t, rng, n):
     """Light enters a prism and leaves as feathers, one for each thing counted and each its own colour, laid down like watercolour."""
     n = n or 7
-    rx, ry, ink = 768, 162, t.title  # where the light leaves the glass
+    rx, ry, ink = 770, 159, t.title  # where the light leaves the glass
+
+    def room(a):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        return min((1166 - rx) / ca, (ry - 26) / -sa if sa < 0 else 9e9, (226 - ry) / sa if sa > 0 else 9e9, 400)
+    lo, hi = 0.0, 2e4
+    for _ in range(40):  # the short feathers at the top get more of the fan each, so they do not crowd
+        k, a, angles = (lo + hi) / 2, -66.0, [-66.0]
+        for _ in range(n - 1):
+            a = min(a + k / (room(a) * .68), 80)
+            angles.append(a)
+        lo, hi = (k, hi) if a < 14 else (lo, k)
     out = [scene_style([".beam { stroke-dasharray: 100; animation: draw .9s ease-out both; }",
                         ".fan { animation: fan .8s cubic-bezier(.2,.9,.3,1) both; }",
                         ".stir { animation: stir 9s steps(27) 5s infinite; }",
@@ -876,14 +891,12 @@ def m_prism(t, rng, n):
                        ["@keyframes fan { from { opacity: 0; transform: rotate(-12deg) scale(.4) } to { opacity: 1; transform: none } }",
                         "@keyframes stir { 0%, 100% { transform: none } 50% { transform: rotate(2.4deg) } }",
                         "@keyframes glint { 0%, 100% { opacity: .5 } 50% { opacity: 1 } }"]),
-           f'<g fill="none" stroke="{ink}" stroke-linecap="round"><path class="beam" pathLength="100" d="M652 187L736 162" stroke-width="7" opacity=".14"{delay(.2)}/>'
-           f'<path class="beam" pathLength="100" d="M652 187L736 162" stroke-width="2.2"{delay(.2)}/><path class="arrive" d="M736 162H768" stroke-width="1.6" opacity=".45"{delay(.9)}/></g>',
-           f'<path class="arrive" d="M752 134L720 190H784Z" fill="{t.tint}" fill-opacity=".1" stroke="{ink}" stroke-width="1.6" stroke-linejoin="round"{delay(.2)}/>',
-           f'<path class="glint" d="M745 151L730 177" fill="none" stroke="{ink}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>']
-    for i in range(n):
-        a = -64 + i * 80 / (n - 1)
-        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        reach = min((1166 - rx) / ca, (ry - 26) / -sa if sa < 0 else 9e9, (226 - ry) / sa if sa > 0 else 9e9, 400) * (.86 + rng.random() * .1)
+           f'<g fill="none" stroke="{ink}" stroke-linecap="round"><path class="beam" pathLength="100" d="M650 186L734 159" stroke-width="7" opacity=".14"{delay(.2)}/>'
+           f'<path class="beam" pathLength="100" d="M650 186L734 159" stroke-width="2.2"{delay(.2)}/><path class="arrive" d="M734 159H770" stroke-width="1.6" opacity=".45"{delay(.9)}/></g>',
+           f'<path class="arrive" d="M752 128L716 190H788Z" fill="{t.tint}" fill-opacity=".1" stroke="{ink}" stroke-width="1.6" stroke-linejoin="round"{delay(.2)}/>',
+           f'<path class="glint" d="M745 147L728 177" fill="none" stroke="{ink}" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>']
+    for i, a in enumerate(angles):
+        reach = room(a) * (.86 + rng.random() * .1)
         f = min(max(reach * .48, 78), 150, reach - 30)
         start, wv = reach - f, f * .25
         c = f * .08 * (1 if a < -24 else -1)  # feathers curl away from the middle of the fan
@@ -891,7 +904,7 @@ def m_prism(t, rng, n):
         vane = (f"M{f * .14:.1f} {-c * .45:.1f}C{f * .3:.1f} {-wv * .62 - c * 1.2:.1f} {f * .7:.1f} {-wv * .5 - c * 1.2:.1f} {f:.1f} 0"
                 f"C{f * .74:.1f} {wv * .42 - c * 1.2:.1f} {f * .36:.1f} {wv * .5 - c * 1.2:.1f} {f * .14:.1f} {-c * .45:.1f}Z")
         slits = (f"M{f * .5:.1f} {-wv * .58 - c:.1f}L{f * .44:.1f} {-c - 1.5:.1f}M{f * .69:.1f} {wv * .42 - c * .9:.1f}L{f * .61:.1f} {-c * .9 + 1.5:.1f}")
-        feather = (f'<ellipse cx="{f * .55:.1f}" cy="{-c:.1f}" rx="{f * .52:.1f}" ry="{wv * .8:.1f}" fill="{hue}" opacity=".13"/>'
+        feather = (f'<path d="{vane}" fill="none" stroke="{hue}" stroke-width="{wv * .42:.1f}" stroke-linejoin="round" opacity=".13"/>'
                    f'<path d="{vane}" fill="{hue}" fill-opacity=".5" stroke="{hue}" stroke-opacity=".8" stroke-width="1.1"/>'
                    f'<path d="{slits}" fill="none" stroke="{t.ground_a}" stroke-width="1.5" stroke-linecap="round"/>'
                    f'<path d="M0 0Q{f * .5:.1f} {-c * 2:.1f} {f:.1f} 0" fill="none" stroke="{mix(hue, "ffffff", .6)}" stroke-width="1.4" stroke-linecap="round"/>')
@@ -1020,6 +1033,11 @@ def lint_svg(text):
         bad.append("moves without honouring prefers-reduced-motion")
     if not re.search(r"<title\b|aria-label", text):
         bad.append("has no <title> or aria-label")
+    # A scene carries its own <style>, so this is looked for and not assumed: what starts an animation sits inside the
+    # no-preference block (a banner that instead switches motion off in a "reduce" block is left to its own way).
+    outside = re.sub(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", text)
+    if "prefers-reduced-motion" in text and not re.search(r"prefers-reduced-motion\s*:\s*reduce", text) and re.search(r"animation\s*:", outside):
+        warn.append("starts an animation outside the prefers-reduced-motion block, so it would move for a reader who asked for less")
     if re.search(r"<filter\b|filter\s*:", text):
         warn.append("uses a filter or blur, the most expensive thing an SVG can repaint")
     if len(text.encode()) > 64 * 1024:

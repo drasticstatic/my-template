@@ -13,7 +13,7 @@ ok() { echo "ok    $1"; }
 # every family with every motif: it writes, and its own check passes
 n=0
 for fam in amber purple teal blue emerald magenta brass rainbow maroon; do
-  for motif in arch candles chain constellation mycelium path polygon proposal seed unbound waves; do
+  for motif in arch candles chain constellation house mycelium path polygon prism proposal road seed sheet unbound waves; do
     python3 "$MB" --title "repo-$fam-$motif" --subtitle "A test banner." --kicker "A house" --family "$fam" --motif "$motif" --out "$T/lane/$fam-$motif.svg" >/dev/null || no "$fam $motif did not build"
     n=$((n + 1))
   done
@@ -120,6 +120,18 @@ printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><circle r="1"><a
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>.a{animation:b 1s}</style></svg>' > "$T/f"
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><script>1</script></svg>' > "$T/g"
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><image href="https://example.com/a.png"/></svg>' > "$T/h"
+# the scenes: each a small place of its own, a mark for each thing counted, only when asked for by name
+for pair in "house:11 rooms" "sheet:11 frames" "road:11 lamps" "prism:11 feathers"; do
+  m=${pair%%:*}; says=${pair#*:}
+  python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 11 --out "$T/sc-$m" >/dev/null && python3 "$MB" --check "$T/sc-$m" >/dev/null && grep -q "$says" "$T/sc-$m" && ok "--motif $m draws $says and passes --check" || no "--motif $m failed"
+  python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 3 >/dev/null && python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 30 >/dev/null && ok "$m holds from 3 to 30" || no "$m failed at the ends of --count"
+  [ "$(wc -c < "$T/sc-$m")" -lt 20480 ] && ok "$m stays under 20 KB" || no "$m is over 20 KB"
+done
+python3 "$MB" --title "a home" --subtitle s --family teal --motif house --light 3bc0df | grep -q '#3bc0df' && ok "--light gives a scene its one small light" || no "--light was ignored"
+for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do python3 "$MB" --title "pick $t" --subtitle s --family lab; done | grep -q 'floor plan\|contact sheet\|road at night\|enters a prism' && no "the title's own pick reached a scene" || ok "a title never picks a scene"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>.a{animation:b 1s}@media (prefers-reduced-motion: no-preference){.c{animation:b 1s}}</style></svg>' > "$T/w"
+python3 "$MB" --check "$T/w" | grep -q 'outside the prefers-reduced-motion block' && ok "--check warns of motion that starts outside the reduced-motion block" || no "--check missed motion outside the reduced-motion block"
+
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><image class="a" href="data:image/webp;base64,UklGRg=="/></svg>' > "$T/i"
 python3 "$MB" --check "$T/i" >/dev/null && ok "--check allows a picture baked into the file" || no "--check refused a baked picture"
 for f in e f g h; do python3 "$MB" --check "$T/$f" >/dev/null && no "--check passed a bad banner ($f)" || ok "--check refuses bad banner $f"; done
