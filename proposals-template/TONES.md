@@ -101,6 +101,35 @@ Run `TONE_PRIMARY=5b2bb5 TONE_DEEP=3b1f6e TONE_MID=7c3aed TONE_TINT=ede9fe sh pr
 render in another family, or set the defaults at the top of the script once per repo. Maroon, which is what
 `scripts/render-walkthrough-pdfs.sh` wears by default: `TONE_PRIMARY=800020 TONE_DEEP=1a1a2e TONE_MID=5c1a2b TONE_TINT=fbeef1 TONE_ACCENT=0f3460`.
 
+## The footer on every printed page
+
+Every PDF in the fleet signs each page the same way, so a page on its own still says whose it is, which page it is and
+how old it is:
+
+```text
+[favicon] psychedelicsinrecovery · gallery          page 2 of 5          printed 2026-12-07 14:05 ET
+```
+
+- **Left: the owner first.** The owner's main favicon, about 10 px, then `<owner> · <repository>`. The owner is the
+  GitHub organisation's name as GitHub shows it (`psychedelicsinrecovery`, `WILSONSLAWNMAINTENANCE`); what is
+  drasticstatic's own prints **drasticstatic Labs**. Both names are read from the `origin` address, never from the
+  folder, so a working copy called anything prints the right words.
+- **Centre:** `page N of M`. **Right:** `printed YYYY-MM-DD HH:MM ET`.
+- **The favicon is the organisation's main one:** the favicon of its main site (`<org>.github.io`). A copy is kept in
+  each repository that prints, at `assets/<owner>-favicon.svg` (`.png` when the site has no SVG), so a render needs
+  nothing from anywhere else and GitHub's own runner can print it too. An organisation with no favicon of its own
+  prints no picture: nobody draws one for it.
+- **Small, in the tone's deep shade:** 7 px, the family's Deep from the table at the top. Maroon's deep is navy, which
+  reads as black at that size, so drasticstatic's own print the footer in maroon's mid, `5c1a2b`.
+- **One file writes it.** `scripts/pdf-footer.sh` prints md-to-pdf's `--pdf-options` with the footer inside. The render
+  script and the `pdf.yml` workflow both ask it, and it is the same file in every printing repository (the master is
+  [`../sop-template/repo/scripts/pdf-footer.sh`](../sop-template/repo/scripts/pdf-footer.sh)).
+- **Standard input is closed** (`</dev/null`) on every line that starts md-to-pdf. md-to-pdf waits for its input to end
+  whenever that is not a terminal, so a render started by a script or a helper sat at 0% CPU until it was stopped
+  (found Dec 7, 2026). A render gets 150 seconds and one more try, and renders run one at a time.
+
+Older PDFs keep the footer they were printed with. Each takes this one the next time it is printed.
+
 ## Decks (Marp)
 
 `proposals/decks/*.marp.md` follow the same family: title slide and H1 in the primary on a dark ground, H2 in a
@@ -114,6 +143,7 @@ Every proposals repo carries one child folder per site or project repo it serves
 ## Adding an organisation
 
 Pick a family no neighbour uses (the table is the register), add the row here with its four shades, set the defaults
-in that repo's render script, retone its icons, and use the badge recipe above in its `_template/README.md`.
+in that repo's render script, retone its icons, use the badge recipe above in its `_template/README.md`, and keep a copy
+of its main favicon at `assets/<owner>-favicon.svg` in each repository that prints ([the footer](#the-footer-on-every-printed-page)).
 
-<sub>Register started 2026-10-29; four shades, the lab accent and rainbow the same night; Oct 30: Psanctuary Church moved to blue, O-R-G took emerald, child folders per site repo (`<proposals>/<repo>/NNN-…`) with the tone chosen by folder; Nov 5: maroon on navy and Phosphor for what is drasticstatic's own, electric blue retired, the register drawn in swatches. Dec 2: vermilion for MarketAthlete, the first family in the gap between maroon (hue 345) and amber (hue 32). Related: [`README.md`](README.md) (the template), [`../walkthroughs/MARKDOWN-BESIDE-PDF.md`](../walkthroughs/MARKDOWN-BESIDE-PDF.md) (why every PDF ships with its markdown).</sub>
+<sub>Register started 2026-10-29; four shades, the lab accent and rainbow the same night; Oct 30: Psanctuary Church moved to blue, O-R-G took emerald, child folders per site repo (`<proposals>/<repo>/NNN-…`) with the tone chosen by folder; Nov 5: maroon on navy and Phosphor for what is drasticstatic's own, electric blue retired, the register drawn in swatches. Dec 2: vermilion for MarketAthlete, the first family in the gap between maroon (hue 345) and amber (hue 32). Dec 7: the footer on every printed page (Christopher, Dec 4: the favicon in the footer; Dec 6: the owner first; Dec 7: every organisation's own main favicon). Related: [`README.md`](README.md) (the template), [`../walkthroughs/MARKDOWN-BESIDE-PDF.md`](../walkthroughs/MARKDOWN-BESIDE-PDF.md) (why every PDF ships with its markdown).</sub>

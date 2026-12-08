@@ -12,6 +12,8 @@ name: Render procedures to PDF
 #   Psanctuary Church   2563eb 1e3a8a 1d4ed8 dbeafe
 #   O-R-G emerald       059669 064e3b 047857 d1fae5
 #   Taylor'd magenta    ec4899 9d174d be185d fce7f3
+# The footer on every page (owner's favicon and "<owner> · <repository>", page N of M, the time printed) comes from
+# scripts/pdf-footer.sh, as in my-template/proposals-template/TONES.md. Standard input is closed (</dev/null): md-to-pdf waits for it otherwise.
 env:
   TONE_PRIMARY: d9a441   # rules under H2, horizontal rules, links
   TONE_DEEP: "334155"    # H1 and H2 text, table-head text
@@ -22,7 +24,7 @@ env:
 on:
   push:
     branches: [main]
-    paths: ["*/SOP-*.md", "assets/**", ".github/workflows/pdf.yml", "scripts/mermaid-prerender.sh"]
+    paths: ["*/SOP-*.md", "assets/**", ".github/workflows/pdf.yml", "scripts/mermaid-prerender.sh", "scripts/pdf-footer.sh"]
   workflow_dispatch:
 
 permissions:
@@ -59,7 +61,7 @@ jobs:
               --basedir . \
               --css "$css" \
               --launch-options '{"args":["--no-sandbox"]}' \
-              --pdf-options '{"format":"Letter","margin":{"top":"18mm","bottom":"18mm","left":"16mm","right":"16mm"},"printBackground":true}'
+              --pdf-options "$(sh scripts/pdf-footer.sh Letter 18mm 16mm)" </dev/null
             mv "$dept/_print.pdf" "pdf/$dept/$base.pdf"
             rm -f "$dept/_print.md" "$dept"/_print-*.svg
             echo "pdf/$dept/$base.pdf"
