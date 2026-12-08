@@ -594,6 +594,130 @@ def m_proposal(t, rng, n):
     return out, f"{n} numbered pages settle on a desk, each taller than the last, a thread climbing over them, and a seal is pressed on the front page"
 
 
+# ---------------------------------------------------------------- scenes
+# A scene is a motif that is a small place and not a diagram: a house, a contact sheet, a road, a prism. Each carries its own
+# motion in its own <style>, inside the same reduced-motion block, and --count is still one mark for each thing counted
+# (a room, a frame, a lamp, a feather). Things that turn do so about the origin of a group that has been moved into place,
+# so no scene needs a transform-origin. --light gives a scene its one small light of another colour.
+def scene_style(inside, frames):
+    return ("<style>\n    @media (prefers-reduced-motion: no-preference) {\n      " + "\n      ".join(inside) + "\n    }\n    "
+            + "\n    ".join(frames) + "\n  </style>")
+
+
+def m_house(t, rng, n):
+    """A floor plan drawn in chalk: a room and a door for each thing counted, three fires, and a pilot light at the front door."""
+    n = n or 7
+    x0, y0, x1, y1 = ZONE
+    px0, py0, px1, py1 = x0 + 4, y0 + 2, x1 - 2, y1 - 16  # the plan; the pilot light stands below it, outside the front door
+    chalk, pilot = t.title, getattr(t, "light", None) or t.tint
+    rooms, cuts = [(px0, py0, px1, py1)], []
+    while len(rooms) < n:  # the largest room is divided, across its longer side, until there is a room for each
+        a0, b0, a1, b1 = rooms.pop(max(range(len(rooms)), key=lambda k: (rooms[k][2] - rooms[k][0]) * (rooms[k][3] - rooms[k][1])))
+        f = .36 + rng.random() * .28
+        if a1 - a0 >= (b1 - b0) * 1.2:
+            c = round(a0 + (a1 - a0) * f)
+            rooms += [(a0, b0, c, b1), (c, b0, a1, b1)]
+            cuts.append(("v", c, b0, b1))
+        else:
+            c = round(b0 + (b1 - b0) * f)
+            rooms += [(a0, b0, a1, c), (a0, c, a1, b1)]
+            cuts.append(("h", c, a0, a1))
+
+    def shared(a, b, least):
+        """The stretch of wall two rooms have in common, if it is long enough to hang a door in."""
+        if a[2] == b[0] or b[2] == a[0]:
+            lo, hi = max(a[1], b[1]), min(a[3], b[3])
+            if hi - lo >= least:
+                return "v", a[2] if a[2] == b[0] else a[0], lo, hi
+        if a[3] == b[1] or b[3] == a[1]:
+            lo, hi = max(a[0], b[0]), min(a[2], b[2])
+            if hi - lo >= least:
+                return "h", a[3] if a[3] == b[1] else a[1], lo, hi
+        return None
+
+    # the front door is in the bottom wall; every other room is reached from a room already reached, so no room is shut in
+    front = min((k for k in range(n) if rooms[k][3] == py1), key=lambda k: abs((rooms[k][0] + rooms[k][2]) / 2 - (px0 + (px1 - px0) * .42)))
+    fx = (rooms[front][0] + rooms[front][2]) / 2
+    doors, gaps, reached = [("h", py1, fx - 11, fx + 11, rooms[front])], {("h", py1): [(fx - 11, fx + 11)]}, [front]
+    for least in (34, 20, 9):
+        grew = True
+        while grew and len(reached) < n:
+            grew = False
+            for k in range(n):
+                if k in reached:
+                    continue
+                for j in reached:
+                    wall = shared(rooms[j], rooms[k], least)
+                    if wall:
+                        o, c, lo, hi = wall
+                        wide = min(20, (hi - lo) * .5)
+                        at = lo + wide / 2 + min(4, (hi - lo - wide) / 2) + rng.random() * max(hi - lo - wide - 8, 0)
+                        doors.append((o, c, at - wide / 2, at + wide / 2, rooms[k]))
+                        gaps.setdefault((o, c), []).append((at - wide / 2, at + wide / 2))
+                        reached.append(k)
+                        grew = True
+                        break
+
+    def bow(xa, ya, xb, yb):
+        """A wall drawn by hand is never quite straight."""
+        return f"Q{(xa + xb) / 2 + (rng.random() - .5) * 2.4:.1f} {(ya + yb) / 2 + (rng.random() - .5) * 2.4:.1f} {xb:.1f} {yb:.1f}"
+
+    def stroke(d, width, cls, wait):
+        """Chalk: the line, and a thinner pull beside it that never lands quite on the first."""
+        return (f'<path class="{cls}" pathLength="100" d="{d}" stroke-width="{width}"{delay(wait)}/>'
+                f'<path class="{cls}" pathLength="100" d="{d}" stroke-width="{width * .45:.1f}" opacity=".4" transform="translate(1.3 1.1)"{delay(wait + .08)}/>')
+
+    g0, g1 = gaps[("h", py1)][0]
+    outer = (f"M{g1:.1f} {py1}" + bow(g1, py1, px1, py1) + bow(px1, py1, px1, py0) + bow(px1, py0, px0, py0) + bow(px0, py0, px0, py1) + bow(px0, py1, g0, py1))
+    walls = [stroke(outer, 3.4, "wall", .3)]
+    for i, (o, c, lo, hi) in enumerate(cuts):
+        d, at = "", lo
+        for a, b in sorted(g for g in gaps.get((o, c), []) if lo <= g[0] and g[1] <= hi) + [(hi, hi)]:
+            if a - at > .5:
+                d += (f"M{c} {at:.1f}" + bow(c, at, c, a)) if o == "v" else (f"M{at:.1f} {c}" + bow(at, c, a, c))
+            at = b
+        walls.append(stroke(d, 2.3, "wall", .9 + i * 1.2 / max(n - 1, 1)))
+    leaves = []
+    for i, (o, c, lo, hi, room) in enumerate(doors):
+        wide, wait = hi - lo, 2.3 + i * 1.6 / n
+        inward = (room[0] == c) if o == "v" else (room[3] == c)  # which side of the wall the door's own room is on
+        place = (f"translate({c} {lo:.1f}) rotate(90)" if o == "v" else f"translate({lo:.1f} {c})") + ("" if inward else " scale(1 -1)")
+        tx, ty = wide * math.cos(math.radians(76)), -wide * math.sin(math.radians(76))
+        leaves.append(f'<g transform="{place}"><path class="swing"{delay(wait)} d="M0 0L{tx:.1f} {ty:.1f}" stroke-width="2.3"/>'
+                      f'<path class="arrive"{delay(wait + .35)} d="M{tx:.1f} {ty:.1f}A{wide:.1f} {wide:.1f} 0 0 1 {wide:.1f} 0" stroke-width="1" opacity=".5"/></g>')
+    # three fires: one at the heart of the plan, and one in each of the two largest rooms left
+    mid = ((px0 + px1) / 2, (py0 + py1) / 2)
+    by_heart = sorted(range(n), key=lambda k: math.dist(mid, ((rooms[k][0] + rooms[k][2]) / 2, (rooms[k][1] + rooms[k][3]) / 2)))
+    lit = by_heart[:1] + sorted(by_heart[1:], key=lambda k: -(rooms[k][2] - rooms[k][0]) * (rooms[k][3] - rooms[k][1]))[:2]
+    flame = ("M0 0C-.36 0 -.43 -.34 -.21 -.56C-.12 -.66 -.1 -.8 -.02 -1C.04 -.82 .3 -.66 .34 -.36C.37 -.16 .22 0 0 0Z")
+    fires = []
+    for i, k in enumerate(lit):
+        a0, b0, a1, b1 = rooms[k]
+        tall = min(46 if i == 0 else 34, (b1 - b0) * .56, (a1 - a0) * .8)
+        x, y = (a0 + a1) / 2, (b0 + b1) / 2 + tall * .52
+        fires.append(f'<g transform="translate({x:.1f} {y:.1f})"><g class="kindle"{delay(4.2 + i * .4)}>'
+                     f'<circle cy="{-tall * .45:.1f}" r="{tall * 1.7:.1f}" fill="url(#warm)"/>'
+                     f'<ellipse rx="{tall * .5:.1f}" ry="{tall * .15:.1f}" fill="none" stroke="{chalk}" stroke-width="1.4" opacity=".75"/>'
+                     f'<g class="flicker"{delay(5.4 + i * .7)}><g transform="scale({tall:.1f})"><path d="{flame}" fill="{t.line}"/>'
+                     f'<path d="{flame}" fill="{t.hi}" transform="translate(.03 -.03) scale(.56)"/>'
+                     f'<path d="M-.2 -.05C-.12 -.2 .12 -.2 .2 -.05C.1 .02 -.1 .02 -.2 -.05Z" fill="{pilot}"/></g></g></g></g>')
+    out = [scene_style([".wall { stroke-dasharray: 100; animation: draw 1.2s cubic-bezier(.4,0,.2,1) both; }",
+                        ".swing { animation: swing .7s cubic-bezier(.3,1.3,.5,1) both; }",
+                        ".kindle { animation: kindle .7s cubic-bezier(.2,1.4,.4,1) both; }",
+                        ".flicker { animation: flicker 2.6s steps(8) infinite; }"],
+                       ["@keyframes swing { from { transform: rotate(76deg) } to { transform: none } }",
+                        "@keyframes kindle { from { opacity: 0; transform: scale(.2) } to { opacity: 1; transform: none } }",
+                        "@keyframes flicker { 0%, 100% { transform: none } 25% { transform: scale(.94,1.06) skewX(-2.5deg) } "
+                        "55% { transform: scale(1.05,.95) skewX(2deg) } 80% { transform: scale(.98,1.03) } }"]),
+           f'<defs><radialGradient id="warm"><stop offset="0" stop-color="#{t.line}" stop-opacity=".42"/><stop offset="1" stop-color="#{t.line}" stop-opacity="0"/></radialGradient></defs>',
+           f'<g fill="none" stroke="{chalk}" stroke-linecap="round" stroke-linejoin="round" opacity=".93">{"".join(walls)}{"".join(leaves)}</g>']
+    out += fires
+    out.append(halo(fx, py1 + 10, 6, pilot))
+    out.append(f'<circle class="arrive"{delay(.1)} cx="{fx:.1f}" cy="{py1 + 10:.1f}" r="4.2" fill="{pilot}"/>')
+    return out, (f"a floor plan drawn in chalk: {n} rooms, a door for each swinging open, three fires lit in turn, "
+                 "and a small pilot light at the front door")
+
+
 MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "mycelium": (m_mycelium, "a network: people or repositories that feed each other"),
           "seed": (m_seed, "a beginning: thin threads leave one point and find each other"),
@@ -604,7 +728,11 @@ MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "chain": (m_chain, "a blockchain repository: linked blocks; illustration only, never a real chain's data"),
           "unbound": (m_unbound, "getting free: a chain whose middle link has opened, its ends lifting apart, light through the gap"),
           "proposal": (m_proposal, "a proposals repository: numbered pages on a desk, a thread over them, a seal on the front page (--labels, --glyph, --accent)"),
-          "constellation": (m_constellation, "a library or a map: many things, one sky")}
+          "constellation": (m_constellation, "a library or a map: many things, one sky"),
+          "house": (m_house, "a scene, a home with rooms: a floor plan in chalk, a door for each (--count), three fires, a pilot light (--light)")}
+
+# The scenes: each a small place of its own, never picked from a title, only asked for.
+SCENES = ("house",)
 
 # A house style is a whole look the lab has settled on: one motif, and brass on slate unless a family is named.
 STYLES = {"waves": ("waves", "a front door: a sun held by an open circle, waves drawing in beneath it"),
@@ -824,6 +952,7 @@ def main():
     ap.add_argument("--accent", help="a lab desk's served organisation, as one hex colour: the kicker and the picture's last mark wear it (path, proposal)")
     ap.add_argument("--labels", help="proposal only: the numbers on the pages, comma-separated (000,001,003); sets how many pages")
     ap.add_argument("--glyph", choices=sorted(GLYPHS), help="proposal only: what the seal says")
+    ap.add_argument("--light", help="scenes only: the one small light of another colour, as one hex colour (house: the pilot light; road: the lamps)")
     ap.add_argument("--out", help="write here; default is standard output")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--check", nargs="+", metavar="SVG")
@@ -876,13 +1005,17 @@ def main():
         tone.kicker = legible(accent, tone.ground_a if luminance(tone.ground_a) > luminance(tone.ground_b) else tone.ground_b, 4.5)
     if a.glyph:
         tone.glyph = a.glyph
+    if a.light:
+        tone.light = a.light.strip().lstrip("#").lower()
+        if not re.fullmatch(r"[0-9a-f]{6}", tone.light):
+            ap.error("--light takes one hex colour")
     if a.labels:
         tone.labels = [x.strip() for x in a.labels.split(",") if x.strip()]
         if not 1 <= len(tone.labels) <= 8 or not all(re.fullmatch(r"[\w.-]{1,5}", x) for x in tone.labels):
             ap.error("--labels takes one to eight short numbers")
     # Left out, the motif comes from the title. The pick runs over the seven original motifs, so a banner first drawn
-    # before the styles existed still comes out the same; seed, chain, unbound and proposal are reached only by asking for them.
-    pick = sorted(k for k in MOTIFS if k not in ("seed", "chain", "unbound", "proposal"))
+    # before the styles existed still comes out the same; seed, chain, unbound, proposal and the scenes are reached only by asking.
+    pick = sorted(k for k in MOTIFS if k not in ("seed", "chain", "unbound", "proposal") + SCENES)
     motif = a.motif or (STYLES[a.style][0] if a.style else
                         pick[int(hashlib.sha256((a.seed or a.title).encode()).hexdigest(), 16) % len(pick)])
 
