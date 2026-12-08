@@ -680,15 +680,15 @@ def m_house(t, rng, n):
                 d += (f"M{c} {at:.1f}" + bow(c, at, c, a)) if o == "v" else (f"M{at:.1f} {c}" + bow(at, c, a, c))
             at = b
         return d
-    walls = [stroke(outer, 3.4, .3)] + [stroke(lambda cut=cut: inner(*cut), 2.3, .9 + i * 1.2 / max(n - 1, 1)) for i, cut in enumerate(cuts)]
+    walls = [stroke(outer, 3.4, .3)] + [stroke(lambda cut=cut: inner(*cut), 2.3, .7 + i * .9 / max(n - 1, 1)) for i, cut in enumerate(cuts)]
     leaves = []
     for i, (o, c, lo, hi, room) in enumerate(doors):
-        wide, wait = hi - lo, 2.3 + i * 1.6 / n
+        wide, wait = hi - lo, 2.5 + i * 1.5 / n
         inward = (room[0] == c) if o == "v" else (room[3] == c)  # which side of the wall the door's own room is on
         place = (f"translate({c} {lo:.1f}) rotate(90)" if o == "v" else f"translate({lo:.1f} {c})") + ("" if inward else " scale(1 -1)")
         tx, ty = wide * math.cos(math.radians(76)), -wide * math.sin(math.radians(76))
         leaves.append(f'<g transform="{place}"><path class="swing"{delay(wait)} d="M0 0L{tx:.1f} {ty:.1f}" stroke-width="2.3"/>'
-                      f'<path class="arrive"{delay(wait + .35)} d="M{tx:.1f} {ty:.1f}A{wide:.1f} {wide:.1f} 0 0 1 {wide:.1f} 0" stroke-width="1" opacity=".5"/></g>')
+                      f'<path class="arrive"{delay(wait + .55)} d="M{tx:.1f} {ty:.1f}A{wide:.1f} {wide:.1f} 0 0 1 {wide:.1f} 0" stroke-width="1" opacity=".5"/></g>')
     # three fires: one at the heart of the plan, and one in each of the two largest rooms left
     mid = ((px0 + px1) / 2, (py0 + py1) / 2)
     by_heart = sorted(range(n), key=lambda k: math.dist(mid, ((rooms[k][0] + rooms[k][2]) / 2, (rooms[k][1] + rooms[k][3]) / 2)))
@@ -699,17 +699,17 @@ def m_house(t, rng, n):
         a0, b0, a1, b1 = rooms[k]
         tall = min(46 if i == 0 else 34, (b1 - b0) * .56, (a1 - a0) * .8)
         x, y = (a0 + a1) / 2, (b0 + b1) / 2 + tall * .52
-        fires.append(f'<g transform="translate({x:.1f} {y:.1f})"><g class="kindle"{delay(4.2 + i * .4)}>'
+        fires.append(f'<g transform="translate({x:.1f} {y:.1f})"><g class="kindle"{delay(4.7 + i * .4)}>'
                      f'<circle cy="{-tall * .45:.1f}" r="{tall * 1.7:.1f}" fill="url(#warm)"/>'
                      f'<ellipse rx="{tall * .5:.1f}" ry="{tall * .15:.1f}" fill="none" stroke="{chalk}" stroke-width="1.4" opacity=".75"/>'
-                     f'<g class="flicker"{delay(5.4 + i * .7)}><g transform="scale({tall:.1f})"><path d="{flame}" fill="{t.line}"/>'
+                     f'<g class="flicker"{delay(6.2 + i * .7)}><g transform="scale({tall:.1f})"><path d="{flame}" fill="{t.line}"/>'
                      f'<path d="{flame}" fill="{t.hi}" transform="translate(.03 -.03) scale(.56)"/>'
                      f'<path d="M-.2 -.05C-.12 -.2 .12 -.2 .2 -.05C.1 .02 -.1 .02 -.2 -.05Z" fill="{pilot}"/></g></g></g></g>')
-    out = [scene_style([".wall { stroke-dasharray: 100; animation: draw 1.2s cubic-bezier(.4,0,.2,1) both; }",
-                        ".swing { animation: swing .7s cubic-bezier(.3,1.3,.5,1) both; }",
+    out = [scene_style([".wall { stroke-dasharray: 100; animation: draw 1.1s cubic-bezier(.4,0,.2,1) both; }",
+                        ".swing { animation: swing 1s cubic-bezier(.3,1.2,.5,1) both; }",
                         ".kindle { animation: kindle .7s cubic-bezier(.2,1.4,.4,1) both; }",
                         ".flicker { animation: flicker 2.6s steps(8) infinite; }"],
-                       ["@keyframes swing { from { transform: rotate(76deg) } to { transform: none } }",
+                       ["@keyframes swing { 0% { opacity: 0; transform: rotate(76deg) } 30% { opacity: 1; transform: rotate(76deg) } 100% { opacity: 1; transform: none } }",
                         "@keyframes kindle { from { opacity: 0; transform: scale(.2) } to { opacity: 1; transform: none } }",
                         "@keyframes flicker { 0%, 100% { transform: none } 25% { transform: scale(.94,1.06) skewX(-2.5deg) } "
                         "55% { transform: scale(1.05,.95) skewX(2deg) } 80% { transform: scale(.98,1.03) } }"]),
@@ -718,7 +718,7 @@ def m_house(t, rng, n):
     out += fires
     out.append(halo(fx, py1 + 10, 6, pilot))
     out.append(f'<circle class="arrive"{delay(.1)} cx="{fx:.1f}" cy="{py1 + 10:.1f}" r="4.2" fill="{pilot}"/>')
-    return out, (f"a floor plan drawn in chalk: {n} rooms, a door for each swinging open, three fires lit in turn, "
+    return out, (f"a floor plan drawn in chalk, with {n} rooms, a door for each swinging open, three fires lit in turn, "
                  "and a small pilot light at the front door")
 
 def m_sheet(t, rng, n):
@@ -783,13 +783,14 @@ def m_sheet(t, rng, n):
                        ["@keyframes flash { from { opacity: .85 } to { opacity: 0 } }",
                         "@keyframes lightbox { 0%, 100% { opacity: 0 } 50% { opacity: .16 } }",
                         ".flash, .lightbox { opacity: 0 }"])]
-    return out + strips, (f"a contact sheet: {n} frames are exposed one by one, candles running across them, and a grease-pencil ring "
-                          "marks the last; the candles are illustration, not data")
+    return out + strips, (f"a contact sheet of {n} frames, exposed one by one, with candles running across them and a grease-pencil ring "
+                          "round the last; the candles are illustration, not data")
 
 
 def m_road(t, rng, n):
     """A road at night: a lamp for each thing counted comes on, near to far; the faint stars come out along the Milky Way, which
-    meets the road where it ends; then first light at the horizon. The seven bright stars are the Southern Cross and its Pointers."""
+    meets the road where it ends; then first light at the horizon. The seven bright stars are placed as the Southern Cross and its
+    Pointers, from approximate positions: a southern sky. A banner for a northern road would want other stars."""
     n = n or 7
     lamp, star = getattr(t, "light", None) or t.hi, t.title
     hz, foot = 166.0, 252.0
@@ -818,11 +819,12 @@ def m_road(t, rng, n):
         (ax, ay), (bx, by) = across(a), across(b)
         dashes += f"M{ax - 1.7 * a:.1f} {ay:.1f}L{ax + 1.7 * a:.1f} {ay:.1f}L{bx + 1.7 * b:.1f} {by:.1f}L{bx - 1.7 * b:.1f} {by:.1f}Z"
     # the sky: the Milky Way climbs from where the road ends; the Cross and the Pointers lie along it
-    dx, dy = math.cos(math.radians(-18)), math.sin(math.radians(-18))
+    lean = -38  # steeper than the line of lamp heads, so no lamp stands in front of the Cross
+    dx, dy = math.cos(math.radians(lean)), math.sin(math.radians(lean))
     dots = {1.1: "", 1.7: "", 2.4: ""}
     for i in range(78):
         if i < 58:
-            u, off = 30 + rng.random() * 500, rng.gauss(0, 15)
+            u, off = 26 + rng.random() * 250, rng.gauss(0, 15)
             x, y = vx + u * dx - off * dy, hz + u * dy + off * dx
         else:
             x, y = 690 + rng.random() * 500, 10 + rng.random() * 132
@@ -830,7 +832,7 @@ def m_road(t, rng, n):
         if 668 < x < 1192 and 8 < y < hz - 9:
             dots[size] += f"M{x:.1f} {y:.1f}h.01"
     faint = "".join(f'<path d="{d}" stroke-width="{w}" opacity="{.38 + w * .22:.2f}"/>' for w, d in dots.items() if d)
-    cx, cy, turn = vx + 345 * dx, hz + 345 * dy, math.radians(-14.5)
+    cx, cy, turn = vx + 186 * dx, hz + 186 * dy, math.radians(180 + lean - 176.5)  # the Pointers lie down the band from the Cross
     bright = ""
     for i, (ex, ny, r) in enumerate(((.42, 3.3, 2.2), (-2.2, -.1, 2.0), (-.15, -2.7, 1.8), (1.85, -1.1, 1.3), (1.08, .6, .9), (-11.7, .6, 2.2), (-16.2, 1.0, 2.6))):
         x, y = cx + 7 * (ex * math.cos(turn) - ny * math.sin(turn)), cy + 7 * (ex * math.sin(turn) + ny * math.cos(turn))
@@ -859,13 +861,13 @@ def m_road(t, rng, n):
            f'<radialGradient id="milk"><stop offset="0" stop-color="#{star}" stop-opacity=".17"/><stop offset="1" stop-color="#{star}" stop-opacity="0"/></radialGradient>'
            f'<radialGradient id="first"><stop offset="0" stop-color="#{dawn}" stop-opacity=".62"/><stop offset="1" stop-color="#{dawn}" stop-opacity="0"/></radialGradient>'
            f'<linearGradient id="land" gradientUnits="userSpaceOnUse" x1="640" y1="0" x2="780" y2="0"><stop offset="0" stop-color="#{dark}" stop-opacity="0"/><stop offset="1" stop-color="#{dark}"/></linearGradient></defs>',
-           f'<g class="night"><ellipse cx="{vx + 255 * dx:.1f}" cy="{hz + 255 * dy:.1f}" rx="300" ry="36" fill="url(#milk)" transform="rotate(-18 {vx + 255 * dx:.1f} {hz + 255 * dy:.1f})"/>'
+           f'<g class="night"><ellipse cx="{vx + 140 * dx:.1f}" cy="{hz + 140 * dy:.1f}" rx="190" ry="38" fill="url(#milk)" transform="rotate({lean} {vx + 140 * dx:.1f} {hz + 140 * dy:.1f})"/>'
            f'<g fill="none" stroke="{star}" stroke-linecap="round">{faint}</g></g>',
            f'<g fill="{star}">{bright}</g>',
            f'<ellipse class="firstlight" cx="{vx + 215:.1f}" cy="{hz + 4}" rx="310" ry="40" fill="url(#first)"/>',
            f'<path d="{land}" fill="url(#land)"/>',
            f'<path d="{road}" fill="{mix(t.ground_b, t.tint, .1)}"/><path d="{dashes}" fill="{star}" opacity=".5"/>']
-    return out + lamps[::-1], (f"a road at night: {n} lamps come on one by one, near to far; the faint stars come out along the Milky Way, "
+    return out + lamps[::-1], (f"a road at night, where {n} lamps come on one by one, near to far; the faint stars come out along the Milky Way, "
                                "which meets the road where it ends; then first light at the horizon")
 
 
