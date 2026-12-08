@@ -2,10 +2,10 @@
 
 ![SOP](https://img.shields.io/badge/SOP-COM--001-d9a441?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-draft-334155?style=flat-square)
-![Changed](https://img.shields.io/badge/Changed-2026--11--02-8a6a2a?style=flat-square)
+![Changed](https://img.shields.io/badge/Changed-2026--12--08-8a6a2a?style=flat-square)
 ![For](https://img.shields.io/badge/For-Every_newcomer-64748b?style=flat-square)
 
-**Department:** COM · **ID:** 001 · **Status:** draft (approved when tagged) · **Owner:** the organisation's stewards · **Last changed:** 2026-11-02
+**Department:** COM · **ID:** 001 · **Status:** draft (approved when tagged) · **Owner:** the organisation's stewards · **Last changed:** 2026-12-08
 
 ## <img src="../assets/icons/compass.svg" width="24" height="24" alt=""> Purpose
 A person who has never used GitHub can, within one hour, have their own account, be inside the organisation, know five words, read the reading room in a browser, and bring an AI helper if they want one. Nothing in this hour asks them to type a command.
@@ -24,7 +24,7 @@ Every newcomer to any of the organisation's GitHub spaces: members, board member
 
 ```mermaid
 flowchart LR
-  A["1 · Your account<br/>(you type your password)"] --> B["2 · Two-factor<br/>sign-in"]
+  A["1 · Your account<br/>(your own password,<br/>your email kept private)"] --> B["2 · Two-factor<br/>sign-in"]
   B --> C["3 · Accept the<br/>invitation"]
   C --> D["4 · Five words"]
   D --> E["5 · Read the room<br/>in your browser"]
@@ -42,7 +42,8 @@ An email address you read, a phone (for two-factor sign-in), a browser. The stew
 2. **Type your own password.** Nobody else types it, sees it or keeps it: not a steward, not a friend, not an AI helper. A password manager may suggest one. *You should see:* a username field.
 3. Choose a username. It is public and lasts; your first name and something you like works. *You should see:* GitHub's puzzle or email code.
 4. Confirm the code from your email, choose the **Free** plan. *You should see:* your empty dashboard, your picture (a pattern for now) top right.
-5. Send your **username** (never the password) to the steward where you already talk.
+5. **Keep your email address private.** Picture (top right) → **Settings** → **Emails** → tick **Keep my email addresses private** and **Block command line pushes that expose my email**. Every change saved on GitHub carries the address of whoever made it, and a public page shows it to anyone. With both ticked, GitHub shows a stand-in address in its place. Do this before you change anything. *You should see:* both boxes ticked, and under the first a stand-in address that ends in `users.noreply.github.com`.
+6. Send your **username** (never the password) to the steward where you already talk.
 
 > [!IMPORTANT]
 > If anyone, a person or a helper, ever asks for your password or a sign-in code, the answer is no. A steward never needs them: invitations go to your username.
@@ -55,9 +56,14 @@ An email address you read, a phone (for two-factor sign-in), a browser. The stew
 Organisations in this fleet require two-factor sign-in; the invitation waits until it is on.
 
 ### <img src="../assets/icons/mail.svg" width="20" height="20" alt=""> 3 · Accept the invitation (2 minutes)
+The link in an invitation works for **seven days**. If yours has stopped working, nothing is lost: tell the steward and a fresh one arrives the same day.
+
 1. Open the email titled *"… invited you to join the … organization"*, or the bell icon on GitHub. *You should see:* a green **Join** button.
 2. Click **Join**. *You should see:* the organisation's page; its name under your profile's **Organizations**.
 3. If you were also added to a team (for example **readers**), GitHub may ask you to accept that too.
+
+> [!NOTE]
+> **For stewards.** GitHub cancels an invitation that has not been accepted after seven days. Send it the day the newcomer is ready to step in (a call together works well), not weeks ahead, and never write on a page that it can wait for as long as anyone likes. A lapsed one is simply sent again.
 
 ### <img src="../assets/icons/book-open.svg" width="20" height="20" alt=""> 4 · Five words (5 minutes)
 
@@ -101,12 +107,14 @@ This isn't part of the hour. It's for the day you keep a copy of a repository on
 **If the copy is the start of something new,** drag its `.git` to the Trash and start with `git init`. Changing only the address would carry the old history along. The full walkthrough is `my-template/walkthroughs/SHOW-HIDDEN-FILES.md`.
 
 ## <img src="../assets/icons/circle-check.svg" width="24" height="24" alt=""> Verification
-The newcomer: has two-factor sign-in on; sees the organisation under **Organizations**; opened the reading room's README and one PDF from their own account; can say the five words in their own words. The steward: sees them as a member (and in the readers team) on the organisation's **People** page.
+The newcomer: has both email boxes ticked (step 1); has two-factor sign-in on; sees the organisation under **Organizations**; opened the reading room's README and one PDF from their own account; can say the five words in their own words. The steward: sees them as a member (and in the readers team) on the organisation's **People** page.
 
 ## <img src="../assets/icons/wrench.svg" width="24" height="24" alt=""> Troubleshooting
 | Symptom | Likely cause | What to do |
 |---|---|---|
 | No invitation email | sent to another address, or two-factor not yet on | check the bell icon on GitHub; turn on two-factor; ask the steward to resend to your username |
+| The invitation's button shows an error, or says the invitation has expired | the link is more than seven days old | nothing is lost: ask the steward for a fresh one |
+| A push is refused: "would publish a private email address" | git on your computer still carries your real address | set git's `user.email` to the stand-in address shown under **Settings** → **Emails**, then make the change again |
 | The reading room shows 404 | signed out, signed in as another account, or the team not yet accepted | sign in; accept the team; tell the steward the link and your username |
 | "Your organization requires two-factor authentication" | step 2 not done | do step 2, then accept again |
 | Lost phone | the authenticator is gone | sign in with a recovery code, then set up two-factor again |
@@ -125,3 +133,4 @@ The newcomer: has two-factor sign-in on; sees the organisation under **Organizat
 |---|---|---|
 | 2026-11-01 | Drafted for every organisation in the fleet: account (your own password), two-factor, invitation, five words, the reading room in a browser, a helper, the welcome deck | Alfred |
 | 2026-11-02 | *Later, on a Mac: hidden files*: ⌘⇧. shows `.git`, copying a folder copies where it pushes, check with `git remote -v` | Alfred |
+| 2026-12-08 | Step 1 gains the two boxes that keep an email address out of public histories, with its row in *Troubleshooting* and its line in *Verification*. Step 3 says an invitation's link works for seven days, and what a steward does about it | Alfred |

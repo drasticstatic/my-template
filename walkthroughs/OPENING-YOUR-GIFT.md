@@ -52,7 +52,7 @@ The person who gave you this will tell you exactly what's yours. It usually look
 ## <img src="../assets/icons-phosphor/map.svg" width="24" height="24" alt=""> What to expect
 
 **What will happen**
-- <img src="../assets/icons-phosphor/mail.svg" width="16" height="16" alt=""> An email from GitHub, saying you've been invited to join. It waits for you.
+- <img src="../assets/icons-phosphor/mail.svg" width="16" height="16" alt=""> An email from GitHub, saying you've been invited to join. Its link works for seven days. There is no hurry: a fresh one comes any time you ask.
 - <img src="../assets/icons-phosphor/bell.svg" width="16" height="16" alt=""> Some more emails, when things change. You can turn these down in GitHub's settings, or ignore them.
 - <img src="../assets/icons-phosphor/bot.svg" width="16" height="16" alt=""> You may see AI helpers named in the history. They do the typing; a person says yes to what they prepare.
 
@@ -66,7 +66,8 @@ The person who gave you this will tell you exactly what's yours. It usually look
 ```mermaid
 flowchart LR
   A["Read this page"] --> B["Make an account<br/>(you type your own password)"]
-  B --> C["Send your username<br/>to the person who gave you this"]
+  B --> P["Keep your email private<br/>(two boxes in Settings)"]
+  P --> C["Send your username<br/>to the person who gave you this"]
   C --> D["Stop. Well done."]
   D -. "another day" .-> E["The first hour<br/>(SOP-COM-001)"]
 ```
@@ -75,7 +76,8 @@ flowchart LR
 2. **Type a password of your own.** Nobody else types it, sees it or keeps it. *You should see:* a box asking for a username.
 3. Choose a username. It's public and it lasts, so your first name and something you like works well. *You should see:* a puzzle, or a code sent to your email.
 4. Enter the code and choose the **Free** plan. *You should see:* a nearly empty page, with a little patterned picture at the top right.
-5. Send **only your username** to the person who gave you this, wherever you already talk.
+5. **Keep your email address private.** Press the little picture at the top right, then **Settings**, then **Emails**, and tick both **Keep my email addresses private** and **Block command line pushes that expose my email**. Every change saved on GitHub carries the address of whoever made it, and a public page shows it to anyone. With both ticked, GitHub shows a stand-in address in its place. *You should see:* both boxes ticked, and under the first a stand-in address that ends in `users.noreply.github.com`.
+6. Send **only your username** to the person who gave you this, wherever you already talk.
 
 That's all for today. When you have an hour, [SOP-COM-001, *New to GitHub: your first hour*](../sop-template/repo/COM/SOP-COM-001-new-to-github-your-first-hour.md)
 goes on from here, one step at a time: two-factor sign-in, accepting the invitation, five words, and reading your room in
@@ -88,7 +90,7 @@ a browser. Nothing in it asks you to type a command.
 | <img src="../assets/icons-phosphor/wrench.svg" width="16" height="16" alt=""> | Can I break it? | Reading can't break anything. A change waits for a person to accept it, and an accepted change can be taken back. |
 | <img src="../assets/icons-phosphor/key-round.svg" width="16" height="16" alt=""> | Is it really mine? | You're an owner, so you can see everything and decide who else can. The second owner is a spare key, not a landlord. |
 | <img src="../assets/icons-phosphor/user-round.svg" width="16" height="16" alt=""> | Do I need to learn to code? | No. Most of it is pages you read. To ask for a change, send a message to the person you already talk to. |
-| <img src="../assets/icons-phosphor/circle-dashed.svg" width="16" height="16" alt=""> | What if I ignore it? | It waits. Nothing expires because you didn't look. |
+| <img src="../assets/icons-phosphor/circle-dashed.svg" width="16" height="16" alt=""> | What if I ignore it? | Nothing is lost. The link in the invitation stops working after seven days, and that is all: your place waits, and a fresh invitation is one message away. |
 | <img src="../assets/icons-phosphor/users.svg" width="16" height="16" alt=""> | What if the person who set this up disappears? | That's why there are two owners. Everything is ordinary files you can download, and anyone you hire can read them. |
 | <img src="../assets/icons-phosphor/shield-alert.svg" width="16" height="16" alt=""> | Someone is asking for my password or a code. | The answer is no, whoever they say they are. Tell the person who gave you this. |
 
