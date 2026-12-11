@@ -107,18 +107,26 @@ Every PDF in the fleet signs each page the same way, so a page on its own still 
 how old it is:
 
 ```text
-[favicon] psychedelicsinrecovery · gallery          page 2 of 5          printed 2026-12-07 14:05 ET
+[favicon] psychedelicsinrecovery · gallery          page 2 of 5          printed 2026-12-07 14:05 ET [swatch]
 ```
 
 - **Left: the owner first.** The owner's main favicon, about 10 px, then `<owner> · <repository>`. The owner is the
   GitHub organisation's name as GitHub shows it (`psychedelicsinrecovery`, `WILSONSLAWNMAINTENANCE`); what is
   drasticstatic's own prints **drasticstatic Labs**. Both names are read from the `origin` address, never from the
   folder, so a working copy called anything prints the right words.
-- **Centre:** `page N of M`. **Right:** `printed YYYY-MM-DD HH:MM ET`.
+- **Centre:** `page N of M`. **Right:** `printed YYYY-MM-DD HH:MM ET`, then the home's swatch where the repository
+  keeps one.
 - **The favicon is the organisation's main one:** the favicon of its main site (`<org>.github.io`). A copy is kept in
   each repository that prints, at `assets/<owner>-favicon.svg` (`.png` when the site has no SVG), so a render needs
   nothing from anywhere else and GitHub's own runner can print it too. An organisation with no favicon of its own
   prints no picture: nobody draws one for it.
+- **The swatch is a colour sample, not a mark.** A small tile in the home's tone family, kept at
+  `assets/<owner>-swatch.svg` (`.png` works too). Where a repository keeps one it prints at the bottom right, about
+  10 px, after the time, so a page carries the mark on the left and the tone on the right. A home's `proposals`
+  repository keeps one; other printing repositories need not. Where there is none, the right corner prints exactly
+  as it did before. A swatch is drawn from the home's row in the table at the top. It never redraws anyone's mark,
+  and it says nothing about a person (Christopher, Dec 11, 2026: "use these in the bottom right corner of the
+  proposals so each page always has both").
 - **Small, in the tone's deep shade:** 7 px, the family's Deep from the table at the top. Maroon's deep is navy, which
   reads as black at that size, so drasticstatic's own print the footer in maroon's mid, `5c1a2b`.
 - **One file writes it.** `scripts/pdf-footer.sh` prints md-to-pdf's `--pdf-options` with the footer inside. The render
