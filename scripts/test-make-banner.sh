@@ -13,7 +13,7 @@ ok() { echo "ok    $1"; }
 # every family with every motif: it writes, and its own check passes
 n=0
 for fam in amber purple teal blue emerald magenta brass rainbow maroon; do
-  for motif in arch candles chain constellation house mycelium path polygon prism proposal road seed sheet unbound waves; do
+  for motif in arch candles chain constellation house lawn mycelium path polygon prism proposal road rosette seed sheet unbound waves; do
     python3 "$MB" --title "repo-$fam-$motif" --subtitle "A test banner." --kicker "A house" --family "$fam" --motif "$motif" --out "$T/lane/$fam-$motif.svg" >/dev/null || no "$fam $motif did not build"
     n=$((n + 1))
   done
@@ -121,14 +121,19 @@ printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>.a{animat
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><script>1</script></svg>' > "$T/g"
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><image href="https://example.com/a.png"/></svg>' > "$T/h"
 # the scenes: each a small place of its own, a mark for each thing counted, only when asked for by name
-for pair in "house:11 rooms" "sheet:11 frames" "road:11 lamps" "prism:11 feathers"; do
+for pair in "house:11 rooms" "sheet:11 frames" "road:11 lamps" "prism:11 feathers" "lawn:11 stripes" "rosette:then 11 more"; do
   m=${pair%%:*}; says=${pair#*:}
   python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 11 --out "$T/sc-$m" >/dev/null && python3 "$MB" --check "$T/sc-$m" >/dev/null && grep -q "$says" "$T/sc-$m" && ok "--motif $m draws $says and passes --check" || no "--motif $m failed"
   python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 3 >/dev/null && python3 "$MB" --title "a home" --subtitle s --family teal --motif "$m" --count 30 >/dev/null && ok "$m holds from 3 to 30" || no "$m failed at the ends of --count"
   [ "$(wc -c < "$T/sc-$m")" -lt 20480 ] && ok "$m stays under 20 KB" || no "$m is over 20 KB"
 done
 python3 "$MB" --title "a home" --subtitle s --family teal --motif house --light 3bc0df | grep -q '#3bc0df' && ok "--light gives a scene its one small light" || no "--light was ignored"
-for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do python3 "$MB" --title "pick $t" --subtitle s --family lab; done | grep -q 'floor plan\|contact sheet\|road at night\|enters a prism' && no "the title's own pick reached a scene" || ok "a title never picks a scene"
+for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do python3 "$MB" --title "pick $t" --subtitle s --family lab; done | grep -q 'floor plan\|contact sheet\|road at night\|enters a prism\|lawn mown\|drafting compass' && no "the title's own pick reached a scene" || ok "a title never picks a scene"
+# a large sky: a constellation holds up to 60 stars, every one placed; past that, and for any other picture past 30, refused
+python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 39 --out "$T/k1" >/dev/null && python3 "$MB" --check "$T/k1" >/dev/null && grep -q '39 stars arrive' "$T/k1" && ok "a constellation of 39 places every star and passes --check" || no "a constellation of 39 failed"
+python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 60 | grep -q '60 stars arrive' && ok "a constellation holds 60 stars" || no "a constellation of 60 lost a star"
+python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 61 >/dev/null 2>&1 && no "a constellation of 61 was accepted" || ok "a constellation past 60 is refused"
+python3 "$MB" --title "a large sky" --subtitle s --family purple --motif arch --count 31 >/dev/null 2>&1 && no "an arch of 31 was accepted" || ok "every other picture still stops at 30"
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>.a{animation:b 1s}@media (prefers-reduced-motion: no-preference){.c{animation:b 1s}}</style></svg>' > "$T/w"
 python3 "$MB" --check "$T/w" | grep -q 'outside the prefers-reduced-motion block' && ok "--check warns of motion that starts outside the reduced-motion block" || no "--check missed motion outside the reduced-motion block"
 

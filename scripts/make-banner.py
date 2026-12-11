@@ -375,12 +375,18 @@ def m_candles(t, rng, n):
 def m_constellation(t, rng, n):
     n = n or 10
     x0, y0, x1, y1 = ZONE
+    # A large sky (more than thirty stars, for a home with that many repositories): the stars start closer together,
+    # keep looking until every one has a place, and arrive over the same few seconds as thirty would. Thirty or fewer
+    # take exactly the numbers they always took, so every constellation drawn before comes out byte for byte the same.
+    big = n > 30
+    apart, tries_allowed = (62 * math.sqrt(30 / n), 20000) if big else (62, 4000)
+    star_step, link_step = (6.96 / (n - 1), 6.16 / (n - 2)) if big else (.24, .22)
     pts = []
     tries = 0
-    while len(pts) < n and tries < 4000:
+    while len(pts) < n and tries < tries_allowed:
         tries += 1
         p = (x0 + 14 + rng.random() * (x1 - x0 - 28), y0 + 12 + rng.random() * (y1 - y0 - 24))
-        if all(math.dist(p, q) > 62 - tries / 200 for q in pts):
+        if all(math.dist(p, q) > apart - tries / 200 for q in pts):
             pts.append(p)
     # a minimum spanning tree: every star reached, and no line crossing the whole sky
     seen, links = {0}, []
@@ -388,10 +394,10 @@ def m_constellation(t, rng, n):
         a, b = min(((i, j) for i in seen for j in range(len(pts)) if j not in seen), key=lambda ij: math.dist(pts[ij[0]], pts[ij[1]]))
         links.append((a, b))
         seen.add(b)
-    out = [line_path(f"M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}", t.dim, 1.6, start=.3 + i * .22) for i, (a, b) in enumerate(links)]
+    out = [line_path(f"M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}", t.dim, 1.6, start=.3 + i * link_step) for i, (a, b) in enumerate(links)]
     for i, (x, y) in enumerate(pts):
         size = 3 + rng.random() * 3.5 if i else 8
-        out.append(f'<circle class="arrive"{delay(.15 + i * .24)} cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{t.hi if i else t.line}"/>')
+        out.append(f'<circle class="arrive"{delay(.15 + i * star_step)} cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{t.hi if i else t.line}"/>')
     out.insert(0, halo(*pts[0], 13, t.hi))
     return out, f"{len(pts)} stars arrive and join into one constellation"
 
@@ -596,10 +602,11 @@ def m_proposal(t, rng, n):
 
 
 # ---------------------------------------------------------------- scenes
-# A scene is a motif that is a small place and not a diagram: a house, a contact sheet, a road, a prism. Each carries its own
-# motion in its own <style>, inside the same reduced-motion block, and --count is still one mark for each thing counted
-# (a room, a frame, a lamp, a feather). Things that turn do so about the origin of a group that has been moved into place,
-# so no scene needs a transform-origin. --light gives a scene its one small light of another colour.
+# A scene is a motif that is a small place and not a diagram: a house, a contact sheet, a road, a prism, a lawn, a compass
+# at work. Each carries its own motion in its own <style>, inside the same reduced-motion block, and --count is still one
+# mark for each thing counted (a room, a frame, a lamp, a feather, a stripe, a circle). Things that turn do so about the
+# origin of a group that has been moved into place, so no scene needs a transform-origin. --light gives a scene its one
+# small light of another colour.
 def scene_style(inside, frames):
     return ("<style>\n    @media (prefers-reduced-motion: no-preference) {\n      " + "\n      ".join(inside) + "\n    }\n    "
             + "\n    ".join(frames) + "\n  </style>")
@@ -917,6 +924,142 @@ def m_prism(t, rng, n):
     return out, f"light enters a prism and leaves as {n} feathers, each its own colour, fanning out one by one"
 
 
+def m_lawn(t, rng, n):
+    """A lawn mown in stripes, a stripe for each thing counted, back and forth, below a mulch bed, its shrubs and a hedge.
+    Mown away from the eye, grass looks light; mown toward it, dark: so the passes alternate as a real lawn does."""
+    n = n or 7
+    near, far, bed = 247.0, 98.0, 86.0  # the lawn runs from the rail up to the edging; the mulch bed lies beyond it
+    nx0, nx1, fx0, fx1 = 662.0, 1206.0, 742.0, 1150.0
+
+    def at(u, d):
+        """A point on the lawn: u across it (0 left, 1 right), d into it (0 at the near edge, 1 at the edging)."""
+        x0, x1 = nx0 + (fx0 - nx0) * d, nx1 + (fx1 - nx1) * d
+        return x0 + u * (x1 - x0), near - (near - far) * d
+
+    def quad(u0, u1, ox=0.0, oy=0.0):
+        """One stripe, from the near edge to the edging, drawn relative to (ox, oy)."""
+        return "M" + " L".join(f"{x - ox:.1f} {y - oy:.1f}" for x, y in (at(u0, 0), at(u1, 0), at(u1, 1), at(u0, 1))) + "Z"
+    light, dark = mix(t.line, t.tint, .2), mix(t.mid, t.line, .3)
+    unmown, blade = mix(t.mid, t.ground_a, .55), mix(t.line, t.ground_a, .4)
+    soil, leaf = mix("4a2e17", t.ground_a, .2), mix(t.deep, t.ground_a, .25)
+    ticks = ""
+    for _ in range(80):  # blades on the unmown lawn, seen only before the mower reaches them
+        u, d = rng.random(), rng.random() * .97
+        x, y = at(u, d)
+        h = 2 + (1 - d) * 4.5
+        ticks += f"M{x:.1f} {y:.1f}l{(rng.random() - .5) * 2.4:.1f} {-h:.1f}"
+    per = 3.6 / n  # the whole lawn is mown in about three and a half seconds, whatever the count
+    deep = near - far + 4
+    out = [scene_style([f".away {{ animation: away {per * .96:.2f}s linear both; }}",
+                        f".back {{ animation: back {per * .96:.2f}s linear both; }}",
+                        ".sheen { animation: sheen 10s steps(30) 6s infinite; }",
+                        ".sway { animation: sway 4s steps(16) 5.5s infinite; }"],
+                       [f"@keyframes away {{ from {{ transform: translateY({deep:.0f}px) }} to {{ transform: none }} }}",
+                        f"@keyframes back {{ from {{ transform: translateY({-deep:.0f}px) }} to {{ transform: none }} }}",
+                        "@keyframes sheen { 0%, 100% { opacity: 0 } 50% { opacity: .18 } }",
+                        "@keyframes sway { 0%, 100% { transform: none } 50% { transform: skewX(-8deg) } }",
+                        ".sheen { opacity: 0 }"]),
+           f'<defs><linearGradient id="haze" gradientUnits="userSpaceOnUse" x1="0" y1="{near}" x2="0" y2="{far}">'
+           f'<stop offset="0" stop-color="#{t.ground_b}" stop-opacity="0"/><stop offset="1" stop-color="#{t.ground_b}" stop-opacity=".42"/></linearGradient></defs>',
+           f'<path d="{quad(0, 1)}" fill="{unmown}"/>',
+           f'<path d="{ticks}" stroke="{blade}" stroke-width="1.2" stroke-linecap="round"/>']
+    sheen, clips = [], []
+    for i in range(n):
+        u0, u1 = i / n, min((i + 1) / n + .002, 1)
+        away = i % 2 == 0  # the first pass goes away from the eye, the next comes back toward it
+        # each stripe is its own shape, and the mown grass slides into it from where the mower starts the pass
+        clips.append(f'<clipPath id="mow{i}"><path d="{quad(u0, u1)}"/></clipPath>')
+        bx0, bx1 = min(at(u0, 0)[0], at(u0, 1)[0]), max(at(u1, 0)[0], at(u1, 1)[0])
+        out.append(f'<g clip-path="url(#mow{i})"><rect class="{"away" if away else "back"}"{delay(.5 + i * per)} x="{bx0 - 1:.1f}" y="{far - 2:.1f}" '
+                   f'width="{bx1 - bx0 + 2:.1f}" height="{deep:.0f}" fill="{light if away else dark}"/></g>')
+        if away:
+            sheen.append(quad(u0, u1))
+    out[1] = out[1].replace("</defs>", "".join(clips) + "</defs>")  # the stripes' clips join the defs at the top
+    out.append(f'<path class="sheen" d="{"".join(sheen)}" fill="{t.tint}"/>')
+    out.append(f'<path d="{quad(0, 1)}" fill="url(#haze)"/>')
+    # the edging, the mulch bed and its shrubs, and the hedge behind
+    (ex0, ey), (ex1, _) = at(0, 1), at(1, 1)
+    hedge = ""
+    x = ex0 - 46
+    while x < W + 20:
+        r = 12 + rng.random() * 8
+        hedge += f'<circle cx="{x:.1f}" cy="{bed - 21 - rng.random() * 7:.1f}" r="{r:.1f}"/>'
+        x += r * 1.2
+    out.append(f'<g fill="{leaf}">{hedge}<rect x="{ex0 - 46:.1f}" y="{bed - 24:.1f}" width="{W - ex0 + 66:.1f}" height="16"/></g>')
+    out.append(f'<path d="M{ex0 - 34:.1f} {ey + .5:.1f}L{ex1 + 40:.1f} {ey + .5:.1f}L{ex1 + 40:.1f} {bed - 9:.1f}L{ex0 - 34:.1f} {bed - 9:.1f}Z" fill="{soil}"/>')
+    flecks = "".join(f"M{ex0 - 30 + rng.random() * (ex1 - ex0 + 66):.1f} {bed - 7 + rng.random() * (ey - bed + 6):.1f}h2" for _ in range(40))
+    out.append(f'<path d="{flecks}" stroke="{mix(soil, "c08a4a", .35)}" stroke-width="1.2" stroke-linecap="round"/>')
+    shrubs = ""
+    for k in range(4):
+        sx, s = ex0 + 34 + (k + .2 + rng.random() * .6) * (ex1 - ex0 - 68) / 4, .8 + rng.random() * .4
+        shrubs += (f'<circle cx="{sx - 7 * s:.1f}" cy="{bed - 3:.1f}" r="{7 * s:.1f}" fill="{mix(t.mid, leaf, .45)}"/>'
+                   f'<circle cx="{sx + 7 * s:.1f}" cy="{bed - 3:.1f}" r="{7 * s:.1f}" fill="{mix(t.mid, leaf, .45)}"/>'
+                   f'<circle cx="{sx:.1f}" cy="{bed - 7 * s:.1f}" r="{9 * s:.1f}" fill="{mix(t.mid, leaf, .3)}"/>'
+                   f'<circle cx="{sx - 3 * s:.1f}" cy="{bed - 10 * s:.1f}" r="{3.4 * s:.1f}" fill="{mix(t.line, leaf, .45)}"/>')
+    out.append(shrubs)
+    out.append(f'<path d="M{ex0:.1f} {ey:.1f}L{ex1:.1f} {ey:.1f}" stroke="{t.tint}" stroke-width="1.4" opacity=".5"/>')
+    tufts = ""
+    for k in range(10):
+        tx = ex0 + 8 + k * (ex1 - ex0 - 16) / 9 + (rng.random() - .5) * 10
+        tufts += f'<g transform="translate({tx:.1f} {ey + 1:.1f})"><path class="sway" d="M-3 0l-1.6 -6M0 0l.4 -8M3 0l2 -6"/></g>'
+    out.append(f'<g fill="none" stroke="{t.line}" stroke-width="1.3" stroke-linecap="round">{tufts}</g>')
+    return out, (f"a lawn mown in {n} stripes, one by one, back and forth, so they lie light and dark in turn, "
+                 "below a mulch bed, its shrubs and a hedge")
+
+
+def m_rosette(t, rng, n):
+    """A drafting compass draws one circle, then a circle for each thing counted around it, and where they meet a rosette
+    appears: precise, and drawn by hand. A light then walks the ring, one circle at a time."""
+    n = n or 12
+    cx, cy, r = 944.0, 125.0, 48.0
+    rest = -35 - rng.random() * 30  # where the compass comes to rest, in degrees
+    pencil = t.title
+
+    def circle_from(x, y, a):
+        """A circle as one path, begun at angle a (degrees) and drawn clockwise, so a dash can draw it from there."""
+        ax, ay = x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))
+        bx, by = x - r * math.cos(math.radians(a)), y - r * math.sin(math.radians(a))
+        return f"M{ax:.1f} {ay:.1f}A{r:.0f} {r:.0f} 0 0 1 {bx:.1f} {by:.1f}A{r:.0f} {r:.0f} 0 0 1 {ax:.1f} {ay:.1f}"
+    out = [scene_style([".pass { stroke-dasharray: 100; animation: draw .7s linear both; }",
+                        ".turn { animation: turn 1.4s cubic-bezier(.45,0,.55,1) .3s both; }",
+                        ".walk { animation: walk " + f"{n * 1.1:.1f}s steps({n}) 6s infinite; }}"],
+                       ["@keyframes turn { from { transform: rotate(-360deg) } to { transform: none } }",
+                        "@keyframes walk { from { transform: none; opacity: .85 } to { transform: rotate(360deg); opacity: .85 } }",
+                        ".walk { opacity: 0 }"])]
+    # the drawing is set out first: a line across and a line down through the centre, and the circle the rosette will fill
+    out.append(f'<g class="arrive"{delay(.05)} fill="none" stroke="{t.dim}" stroke-width="1" stroke-dasharray="3 6">'
+               f'<path d="M{ZONE[0] + 20} {cy:.1f}H{ZONE[2] + 10}M{cx:.1f} {ZONE[1] + 2}V{ZONE[3] - 2}"/>'
+               f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{2 * r:.0f}" stroke-dasharray="2 5"/></g>')
+    lenses, rings, pins = [], [], []
+    for k in range(n):
+        a = -90 + k * 360 / n
+        kx, ky = cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))
+        wait = 1.9 + k * 2.6 / n
+        # the vesica where this circle and the first one overlap
+        p1 = (cx + r * math.cos(math.radians(a - 60)), cy + r * math.sin(math.radians(a - 60)))
+        p2 = (cx + r * math.cos(math.radians(a + 60)), cy + r * math.sin(math.radians(a + 60)))
+        lenses.append(f'<path class="arrive"{delay(wait + .6)} d="M{p1[0]:.1f} {p1[1]:.1f}A{r:.0f} {r:.0f} 0 0 1 {p2[0]:.1f} {p2[1]:.1f}A{r:.0f} {r:.0f} 0 0 1 {p1[0]:.1f} {p1[1]:.1f}Z"/>')
+        rings.append(f'<path class="pass" pathLength="100" d="{circle_from(kx, ky, a)}"{delay(wait)}/>')
+        pins.append(f'<circle class="arrive"{delay(wait - .15)} cx="{kx:.1f}" cy="{ky:.1f}" r="1.8"/>')
+    out.append(f'<g fill="{t.line}" fill-opacity="{min(.13, 1.56 / n):.3f}">{"".join(lenses)}</g>')  # many petals overlap, so each is fainter
+    out.append(f'<g fill="none" stroke="{t.hi}" stroke-width="1.5" opacity=".9">{"".join(rings)}</g>')
+    out.append(f'<g fill="{t.hi}">{"".join(pins)}</g>')
+    out.append(f'<path class="pass" pathLength="100" d="{circle_from(cx, cy, rest)}" fill="none" stroke="{pencil}" stroke-width="2"'
+               f' style="animation-delay:.3s;animation-duration:1.4s;animation-timing-function:cubic-bezier(.45,0,.55,1)"/>')
+    # one circle of the ring, lit, that steps round to the next and the next: each in its turn
+    out.append(f'<g transform="translate({cx:.1f} {cy:.1f})"><g class="walk"><circle cx="0" cy="{-r:.0f}" r="{r:.0f}" fill="none" stroke="{t.tint}" stroke-width="2"/></g></g>')
+    out.append(f'<circle class="breathe" cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{t.tint}"/>')
+    # the compass, seen from above: the needle in the centre, the hinge and its knob, the pencil on the line it drew
+    hx = r * .52
+    out.append(f'<g transform="translate({cx:.1f} {cy:.1f}) rotate({rest:.1f})"><g class="turn">'
+               f'<path d="M0 0L{hx:.1f} -4.5L{r:.1f} 0" fill="none" stroke="{t.ground_b}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+               f'<path d="M0 0L{hx:.1f} -4.5L{r:.1f} 0" fill="none" stroke="{t.title}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+               f'<circle cx="{hx:.1f}" cy="-4.5" r="5" fill="{t.ground_b}" stroke="{t.title}" stroke-width="2"/>'
+               f'<circle cx="{r:.1f}" cy="0" r="2.6" fill="{t.line}"/><circle cx="0" cy="0" r="1.6" fill="{t.title}"/></g></g>')
+    return out, (f"a drafting compass draws one circle, then {n} more around it one by one, and where they meet a rosette "
+                 "appears; a light then walks the ring, one circle at a time")
+
+
 MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "mycelium": (m_mycelium, "a network: people or repositories that feed each other"),
           "seed": (m_seed, "a beginning: thin threads leave one point and find each other"),
@@ -931,10 +1074,12 @@ MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "house": (m_house, "a scene, a home with rooms: a floor plan in chalk, a door for each (--count), three fires, a pilot light (--light)"),
           "sheet": (m_sheet, "a scene, a photographer who trades: a contact sheet, a frame for each (--count), candles across them, one ringed"),
           "road": (m_road, "a scene, a night road: a lamp for each (--count, coloured by --light) under the Milky Way, then first light"),
-          "prism": (m_prism, "a scene, light becoming many: a prism, and a feather of its own colour for each (--count)")}
+          "prism": (m_prism, "a scene, light becoming many: a prism, and a feather of its own colour for each (--count)"),
+          "lawn": (m_lawn, "a scene, a lawn: a stripe mown for each (--count), back and forth, below a mulch bed and a hedge"),
+          "rosette": (m_rosette, "a scene, a drafting compass: one circle, then a circle for each (--count) around it, and the rosette they make")}
 
 # The scenes: each a small place of its own, never picked from a title, only asked for.
-SCENES = ("house", "sheet", "road", "prism")
+SCENES = ("house", "sheet", "road", "prism", "lawn", "rosette")
 
 # A house style is a whole look the lab has settled on: one motif, and brass on slate unless a family is named.
 STYLES = {"waves": ("waves", "a front door: a sun held by an open circle, waves drawing in beneath it"),
@@ -1154,7 +1299,7 @@ def main():
     ap.add_argument("--motif", choices=sorted(MOTIFS))
     ap.add_argument("--style", choices=sorted(STYLES),
                     help="a house style: waves for a front door, seed for a beginning; sets the motif, and brass unless --family or --palette says otherwise")
-    ap.add_argument("--count", type=int, help="how many stops, threads, waves, sides, stones, candles, blocks or stars")
+    ap.add_argument("--count", type=int, help="how many stops, threads, waves, sides, stones, candles, blocks or stars (3 to 30; a constellation, to 60)")
     ap.add_argument("--seed", help="geometry seed; defaults to the title")
     ap.add_argument("--accent", help="a lab desk's served organisation, as one hex colour: the kicker and the picture's last mark wear it (path, proposal)")
     ap.add_argument("--labels", help="proposal only: the numbers on the pages, comma-separated (000,001,003); sets how many pages")
@@ -1202,8 +1347,8 @@ def main():
         tone = Tone(FAMILIES[family], RAINBOW if family == "rainbow" else None, GROUNDS.get(family))
     else:
         ap.error("--family or --palette is required")
-    if a.count is not None and not 3 <= a.count <= 30:
-        ap.error("--count runs from 3 to 30")
+    if a.count is not None and not 3 <= a.count <= (60 if a.motif == "constellation" else 30):
+        ap.error("--count runs from 3 to 30 (a constellation, to 60)")
     if a.accent:
         accent = a.accent.strip().lstrip("#").lower()
         if not re.fullmatch(r"[0-9a-f]{6}", accent):
