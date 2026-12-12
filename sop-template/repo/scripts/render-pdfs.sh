@@ -1,6 +1,6 @@
 #!/bin/sh
 # render-pdfs.sh — the SOP renderer, runnable locally (.github/workflows/pdf.yml does the same on push to main).
-#   sh scripts/render-pdfs.sh            # every <DEPT>/SOP-*.md → pdf/<DEPT>/SOP-*.pdf
+#   sh scripts/render-pdfs.sh            # every <DEPT>/SOP-*.md → pdf/<DEPT>/SOP-*.pdf, and tutorials/*.md → pdf/tutorials/
 #   sh scripts/render-pdfs.sh OPS        # one department only
 # GitHub callouts become bold labels; <details> open; ```mermaid blocks become SVG pictures (scripts/mermaid-prerender.sh,
 # @mermaid-js/mermaid-cli, pinned); md-to-pdf@5 (Puppeteer, your installed Chrome) renders Letter.
@@ -54,7 +54,8 @@ render () { # $1 = DEPT/SOP-…md
     --pdf-options "$PDF_OPTIONS"
   mv "$dept/_print.pdf" "$out"; rm -f "$dept/_print.md" "$dept"/_print-*.svg; echo "$out"
 }
-for f in ${1:-*}/SOP-*.md; do
+case "${1:-}" in ""|tutorials) T="tutorials/*.md";; *) T="";; esac   # tutorials print too
+for f in ${1:-*}/SOP-*.md $T; do
   [ -f "$f" ] || continue
   case "$f" in _template/*|pdf/*) continue;; esac
   render "$f"
