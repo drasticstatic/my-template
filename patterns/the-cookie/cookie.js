@@ -79,14 +79,14 @@
   function readable() {
     try {
       return typeof window.localStorage.length === "number";
-    } catch (e) {
+    } catch {
       return false;
     }
   }
   function signal() {
     try {
       return navigator.globalPrivacyControl === true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -94,7 +94,7 @@
     if (!answer) return false;
     try {
       return area(answer).getItem(answer.key) === "no";
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -109,7 +109,7 @@
       var n = 0;
       for (var i = 0; i < s.length; i++) if ((s.key(i) || "").indexOf(stem(k)) === 0) n++;
       return n ? String(n) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   }
@@ -136,7 +136,7 @@
           if (answer && name === answer.key && !dropAnswer) continue;
           s.removeItem(name);
         }
-      } catch (e) {
+      } catch {
         /* A browser that keeps nothing has nothing to clear. */
       }
     });
@@ -145,7 +145,7 @@
     var ev;
     try {
       ev = new CustomEvent("remember:change", { detail: { keep: keep } });
-    } catch (e) {
+    } catch {
       ev = doc.createEvent("CustomEvent");
       ev.initCustomEvent("remember:change", false, false, { keep: keep });
     }
@@ -162,11 +162,11 @@
     try {
       var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
       if (nav && (nav.type === "reload" || nav.type === "back_forward")) return false;
-    } catch (e) {}
+    } catch {}
     if (!doc.referrer) return true;
     try {
       return new URL(doc.referrer).origin !== location.origin;
-    } catch (e) {
+    } catch {
       return true;
     }
   }
@@ -249,7 +249,7 @@
     clear();
     try {
       area(answer).setItem(answer.key, "no");
-    } catch (e) {
+    } catch {
       /* A browser that keeps nothing has nothing to clear. */
     }
     root.setAttribute("data-remember", "no");
@@ -260,7 +260,7 @@
   function undo() {
     try {
       area(answer).removeItem(answer.key);
-    } catch (e) {
+    } catch {
       /* Nothing was kept, so nothing is taken away. */
     }
     root.removeAttribute("data-remember");
@@ -349,7 +349,7 @@
     get: function (key) {
       try {
         return window.localStorage.getItem(key);
-      } catch (e) {
+      } catch {
         return null;
       }
     },
@@ -358,7 +358,7 @@
       try {
         (session ? window.sessionStorage : window.localStorage).setItem(key, value);
         return true;
-      } catch (e) {
+      } catch {
         return false;
       }
     },
