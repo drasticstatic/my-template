@@ -14,11 +14,12 @@ A white flash on a dark screen at night is unpleasant, and for some people it is
 
 For each address, the tool does this twice, once with the system set to dark and once with it set to light, with nothing stored in the browser:
 
-1. It opens the page in headless Chromium (no window appears).
-2. For the first two seconds, over and over, it takes a thin screenshot strip down the left edge and works out whether that strip looks light or dark.
-3. If the look changes from one side to the other while the page loads, it prints `FLASH`.
+1. It opens the page in headless Chromium (no window appears) and records every frame the browser draws while the page loads (Chrome's screencast).
+2. It ignores the blank frame every browser shows before a page paints anything, and starts from the page's first paint.
+3. For each frame it works out whether a thin strip down the left edge looks light or dark.
+4. If the look changes from one side to the other while the page loads, it prints `FLASH`, with the time of each change.
 
-It reads real pixels, not the page's stylesheet. So it does not matter how the page paints its ground: a plain colour, `color-mix`, gradients or an image all count.
+It reads real pixels, not the page's stylesheet. So it does not matter how the page paints its ground: a plain colour, `color-mix`, gradients or an image all count. Recording drawn frames, instead of asking for screenshots, also works on heavy pages (3D, big canvases) that are too busy to answer a screenshot in time. It keeps watching until a moment after the page says it has loaded, and for at least three seconds.
 
 ## How to run it
 
@@ -34,11 +35,11 @@ Or run it from a folder where `playwright` is already installed. Put your own li
 
 | Word | Meaning |
 | --- | --- |
-| `ok` | enough samples were taken, and the look never changed while loading |
+| `ok` | frames were read, and the look never changed from the first paint on |
 | `FLASH` | the look changed from light to dark, or dark to light, while loading |
-| `could not read` | too few samples could be taken to judge (a very heavy page, or one that never painted) |
+| `could not read` | not one drawn frame could be read, so nothing can be said (the line tells the settled look if it got that far) |
 
-The line under each address shows what was seen, for example `light: light > dark (52 samples)`.
+The line under each address shows what was seen and when, for example `light: light@0.4s > dark@1.4s (123 frames)`.
 
 ## The lesson: a check that cannot read must say so
 
@@ -48,4 +49,5 @@ An earlier version of this tool read the page's background colour from its style
 
 - It judges the left edge of the window, so a page whose left edge is a photo may read oddly.
 - A page can pass here and still flash on a very slow connection. This runs on your own connection.
+- Software drawing in a hidden browser is not a real graphics chip. A page that flashes only on a real device may pass here.
 - Two seconds is the watch time. A flash later than that is not caught.
