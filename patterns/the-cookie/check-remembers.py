@@ -277,14 +277,24 @@ if kit:
         am = re.search(r'\banswer\s*:\s*"([^"]+)"', sb)
         kit_answer = am.group(1) if am else kit_key + ":remember"
         need = [kit_key, kit_key + ":visits"]
-        if re.search(r"\blanguages\s*:", org):
+        if re.search(r"\blanguages\s*[:=]", org):
             need.append(kit_key + ":langnote:*")
+        # Names an earlier version of the site kept, which the kit still reads once so a choice carries over.
+        lb2 = re.search(r"\blegacy\s*:\s*\{([^}]*)\}", sb)
+        for lit, ident in re.findall(r'"([^"]+)"|\b([A-Z_][A-Z0-9_]*)\b', lb2.group(1) if lb2 else ""):
+            if lit:
+                need.append(lit)
+            elif ident:
+                vm3 = re.search(r"\b(?:var|let|const)\s+" + re.escape(ident) + r'\s*=\s*"([^"]+)"', org)
+                if vm3:
+                    need.append(vm3.group(1))
+        before = failed
         for n in need:
             if n not in names:
-                fail(f"the welcome kit keeps {n} on this site, but it is not on the list.")
+                fail(f"the welcome kit keeps or reads {n} on this site, but it is not on the list.")
         if answer != kit_answer:
             fail(f"the welcome kit reads its answer from {kit_answer}, but the list's answer is {answer}.")
-        else:
+        if failed == before:
             print(f"ok    {kit}: the welcome kit's names ({', '.join(need)}) and its answer are on the list")
 
 for h in sorted(found_hosts):

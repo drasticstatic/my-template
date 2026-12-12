@@ -142,7 +142,8 @@ and welcome under one name, and the visits under another. From kit 1.6 it reads 
 signal, clears what it kept, keeps nothing more, and keeps each site's welcome apart. On such a site:
 
 - the list names `<storage.key>` (the choices and which welcomes were seen), `<storage.key>:visits` (what was new since
-  the last visit), and, where the site has more than one language, `<storage.key>:langnote:*` in the session's storage;
+  the last visit), where the site has more than one language `<storage.key>:langnote:*` in the session's storage
+  (`store: "session"`), and every name in `storage.legacy` (an earlier version's names, which the kit still reads once);
 - the answer is `<storage.key>:remember`, unless `org.js` names another in `storage.answer`;
 - `writers` names `arrival/arrival.js`, and any other file that touches storage (an `org.js` that keeps a name of its
   own says which, as `{ what, keys: [...] }`).

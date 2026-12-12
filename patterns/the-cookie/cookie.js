@@ -228,13 +228,14 @@
     } else {
       body.appendChild(el("p", "cookie-lead", W.lead));
       body.appendChild(list(answer ? items.concat([answer]) : items));
-      beside.forEach(function (g) {
-        body.appendChild(el("h3", "cookie-sub", g.title));
-        if (g.lead) body.appendChild(el("p", "cookie-note", g.lead));
-        if (g.items && g.items.length) body.appendChild(list(g.items));
-        if (g.caveat) body.appendChild(el("p", "cookie-note", g.caveat));
-      });
     }
+    /* Other sites at the same address: what they keep, or a plain word that they are not on this list. */
+    beside.forEach(function (g) {
+      if (g.title) body.appendChild(el("h3", "cookie-sub", g.title));
+      if (g.lead) body.appendChild(el("p", "cookie-note", g.lead));
+      if (g.items && g.items.length) body.appendChild(list(g.items));
+      if (g.caveat) body.appendChild(el("p", "cookie-note", g.caveat));
+    });
     if (W.sent) body.appendChild(el("p", "cookie-sent", W.sent));
 
     actions.hidden = !answer || !(m === "remembers" || m === "asked");
