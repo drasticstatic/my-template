@@ -148,6 +148,14 @@ Noticed something? Open an [issue](../../issues) or a pull request against `<BRA
 
 A private repository whose README syncs to a public twin carries its pictures with it. `assets/banner.svg` and `assets/icons` must be on the twin's list, or the public page shows broken images. In an organisation's repository that list is an officer's to change ([`NAMES-POLICY.md`](./NAMES-POLICY.md), SOP-OPS-003), so ask rather than add. The tripwire [`scripts/scan-public-lane.sh`](./scripts/scan-public-lane.sh) reads a banner like any other file, and banners from `make-banner.py` pass it.
 
+## <img src="assets/icons-phosphor/eye.svg" width="24" height="24" alt=""> A repository that is a website
+
+When the repository is a site (the `Live` badge above links to it), the site itself carries **the cookie**: a small
+drawing at the bottom left of every page that opens a card listing everything the site keeps on a visitor's device,
+with one button that asks it to keep nothing, and that keeps nothing at all for a browser that sends Global Privacy
+Control. The files to copy, the seven rules and the check: [`patterns/the-cookie/`](./patterns/the-cookie/README.md).
+For the site's owner, in plain words: [What a site remembers](./walkthroughs/WHAT-A-SITE-REMEMBERS.md).
+
 ## <img src="assets/icons-phosphor/scan-search.svg" width="24" height="24" alt=""> Images
 
 **Images.** A banner or screenshot goes in at the size it is seen, not the size it was made: run `sh scripts/shrink-images.sh --check assets` before `git add`, and `sh scripts/shrink-images.sh <files>` when anything is over 2 MB (it resizes to 2500 px on the longer side, then quantises PNG with pngquant and re-saves JPEG at quality 80; `--no-quantise` for a photograph that must keep its colours). Nothing over 15 MB is ever committed or uploaded: that is the public-lane scanner's limit, so [`.githooks/pre-commit`](./.githooks/pre-commit) refuses it at commit time, the organisation template's [`image-size-check.yml`](./sop-template/repo/.github/workflows/image-size-check.yml) fails the pull request, and both print the pngquant line over 2 MB. The procedure an AI helper follows is the skill [`.claude/skills/compress-images.md`](./.claude/skills/compress-images.md). An SVG banner from `make-banner.py` is a few kilobytes and never meets either line.
@@ -210,5 +218,6 @@ Not on GitHub? Tell any steward you know, or your helper, in your own words. A c
 | 2026-12-07 | *Scenes*: four motifs that are small places and not diagrams (`house`, `sheet`, `road`, `prism`), `--light` for a scene's one small light, and `--check` now warns when motion starts outside the reduced-motion block |
 | 2026-12-08 | A constellation may hold up to 60 stars, so a home with more than thirty repositories still gets one star for each; thirty or fewer draw exactly as before |
 | 2026-12-08 | Two more scenes, to choose from: `lawn` (stripes mown back and forth) and `rosette` (a compass, a circle, and a circle for each around it) |
+| 2026-12-12 | *A repository that is a website*: the site carries the cookie ([`patterns/the-cookie/`](./patterns/the-cookie/README.md)) |
 
 <sub>Related: [`LUCID.md`](./LUCID.md) (how a page reads), [`ENTITIES.md`](./ENTITIES.md) (whom we name, and how), [`NAMES-POLICY.md`](./NAMES-POLICY.md) (what may be public), [`proposals-template/TONES.md`](./proposals-template/TONES.md) (colours), [`GITMOJI.md`](./GITMOJI.md) (commit subjects). Icons: Phosphor duotone (MIT). Diagrams: Mermaid (MIT). Words and script: MIT.</sub>

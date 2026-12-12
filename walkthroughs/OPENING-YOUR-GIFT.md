@@ -9,7 +9,7 @@
 *Read this one first. It takes five minutes, and it asks you for nothing.*
 
 ![Walkthrough](https://img.shields.io/badge/Walkthrough-opening_your_gift-800020?style=flat-square)
-![Changed](https://img.shields.io/badge/Changed-2026--11--02-5c1a2b?style=flat-square)
+![Changed](https://img.shields.io/badge/Changed-2026--12--12-5c1a2b?style=flat-square)
 ![For](https://img.shields.io/badge/For-Someone_who_was_given_something-64748b?style=flat-square)
 
 </div>
@@ -44,7 +44,7 @@ The person who gave you this will tell you exactly what's yours. It usually look
 |---|---|---|
 | <img src="../assets/icons-phosphor/building-2.svg" width="16" height="16" alt=""> | **A home** (GitHub calls it an *organisation*) | a space with your name on the door, and you as one of its owners |
 | <img src="../assets/icons-phosphor/door-open.svg" width="16" height="16" alt=""> | **A reading room** | everything written for you, in one private place, each page with a PDF beside it |
-| <img src="../assets/icons-phosphor/globe.svg" width="16" height="16" alt=""> | **A front window** | a public page showing only what you've agreed to show |
+| <img src="../assets/icons-phosphor/globe.svg" width="16" height="16" alt=""> | **A front window** | a public page showing only what you've agreed to show. The small cookie at the bottom left of every page opens a card that lists everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site built this way stores nothing ([more](WHAT-A-SITE-REMEMBERS.md)) |
 | <img src="../assets/icons-phosphor/scroll-text.svg" width="16" height="16" alt=""> | **Procedures** | how each thing is done, step by step, so nobody has to remember it |
 | <img src="../assets/icons-phosphor/sprout.svg" width="16" height="16" alt=""> | **Proposals** | ideas offered to you. "Not now" is a complete answer, and so is silence |
 | <img src="../assets/icons-phosphor/key-round.svg" width="16" height="16" alt=""> | **A second owner** | someone beside you with a key, so the place never depends on one person, you included |

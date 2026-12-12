@@ -1,0 +1,212 @@
+/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.0.0
+ *
+ * Copy this file unchanged. A site gives the cookie its own look by setting these variables in its own
+ * stylesheet, once for each colour scheme it has. Each falls back to the browser's own colours.
+ *
+ *   The drawing    --cookie-dough   the biscuit           --cookie-edge   its outline
+ *                  --cookie-chip    the chips and crumbs  --cookie-line   the outline's weight (a number: 1.4)
+ *                  --cookie-plate   behind the drawing    --cookie-size   the button (44px is the least to aim for)
+ *   The card       --cookie-bg      its ground            --cookie-ink    its words
+ *                  --cookie-muted   quieter words         --cookie-rule   lines and borders
+ *                  --cookie-accent  the one button        --cookie-on-accent  the button's words
+ *                  --cookie-focus   the focus ring        --cookie-font   the card's type (inherits by default)
+ *                  --cookie-mono    the storage names     --cookie-radius corners
+ *                  --cookie-backdrop  behind the card     --cookie-z      how high the corner button sits
+ *
+ * Nothing here moves: no transition and no animation, so a visitor who asked for less motion sees the same.
+ */
+
+.cookie {
+  box-sizing: border-box;
+  width: var(--cookie-size, 44px);
+  height: var(--cookie-size, 44px);
+  padding: 5px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cookie-plate, transparent);
+  color: inherit;
+  cursor: pointer;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.cookie-corner {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: var(--cookie-z, 900);
+}
+.cookie:focus-visible,
+.cookie-card button:focus-visible {
+  outline: 3px solid var(--cookie-focus, Highlight);
+  outline-offset: 2px;
+}
+.cookie-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cookie-dough {
+  fill: var(--cookie-dough, #d9a066);
+  stroke: var(--cookie-edge, #6b3d1f);
+  stroke-width: var(--cookie-line, 1.4);
+  stroke-linejoin: round;
+}
+.cookie-chips,
+.cookie-crumbs {
+  fill: var(--cookie-chip, #3d2413);
+  stroke: var(--cookie-chip, #3d2413);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.cookie-crumbs {
+  stroke-width: 0;
+  fill: var(--cookie-edge, #6b3d1f);
+}
+
+/* ── the card ─────────────────────────────────────────────────────────────────────── */
+.cookie-card {
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 24px));
+  max-height: min(88vh, 52rem);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--cookie-rule, GrayText);
+  border-radius: var(--cookie-radius, 14px);
+  background: var(--cookie-bg, Canvas);
+  color: var(--cookie-ink, CanvasText);
+  font: inherit;
+  font-family: var(--cookie-font, inherit);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cookie-card::backdrop {
+  background: var(--cookie-backdrop, rgba(0, 0, 0, 0.5));
+}
+.cookie-inner {
+  padding: 1.25rem 1.35rem 1.1rem;
+}
+.cookie-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cookie-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: inherit;
+}
+.cookie-title .cookie-drawing {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+.cookie-close,
+.cookie-ask {
+  font: inherit;
+  cursor: pointer;
+  border-radius: calc(var(--cookie-radius, 14px) * 0.6);
+}
+.cookie-close {
+  flex: none;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--cookie-rule, GrayText);
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+}
+.cookie-lead,
+.cookie-note,
+.cookie-sent,
+.cookie-state {
+  margin: 0.85rem 0 0;
+  line-height: 1.5;
+}
+.cookie-note {
+  color: var(--cookie-muted, inherit);
+  font-size: 0.95rem;
+}
+.cookie-sub {
+  margin: 1.1rem 0 0;
+  font-size: 1rem;
+  color: inherit;
+}
+.cookie-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--cookie-rule, GrayText);
+}
+.cookie-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--cookie-rule, GrayText);
+}
+.cookie-key {
+  justify-self: start;
+  font-family: var(--cookie-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.cookie-what {
+  line-height: 1.45;
+}
+.cookie-now {
+  color: var(--cookie-muted, inherit);
+  font-size: 0.9rem;
+}
+.cookie-sent {
+  padding: 0.7rem 0.85rem;
+  border-left: 3px solid var(--cookie-accent, Highlight);
+  background: color-mix(in srgb, var(--cookie-accent, Highlight) 8%, transparent);
+}
+.cookie-actions {
+  margin: 1rem 0 0;
+}
+.cookie-actions[hidden],
+.cookie-state[hidden] {
+  display: none;
+}
+.cookie-ask {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--cookie-accent, ButtonBorder);
+  background: var(--cookie-accent, ButtonFace);
+  color: var(--cookie-on-accent, ButtonText);
+  font-weight: 600;
+}
+.cookie-state {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookie,
+  .cookie-card,
+  .cookie-card * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  .cookie,
+  .cookie-card {
+    display: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .cookie-dough {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .cookie-chips,
+  .cookie-crumbs {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+}
