@@ -55,6 +55,7 @@
 |---|---|---|---|
 | <img src="../assets/icons-phosphor/lock.svg" width="16" height="16" alt=""> | [Org security settings](ORG-SECURITY-SETTINGS.md) | turn on alerts and security fixes everywhere, apply "GitHub recommended" to public repositories and a free-features configuration to private ones, and see why private ones show "failed" (an owner's clicks) | [PDF](pdf/ORG-SECURITY-SETTINGS.pdf) |
 | <img src="../assets/icons-phosphor/sprout.svg" width="16" height="16" alt=""> | [Dependabot](DEPENDABOT.md) | keep updates a gentle monthly trickle, test every PR against a baseline, merge one at a time while checking the live site, and hold a risky major with a written reason | [PDF](pdf/DEPENDABOT.pdf) |
+| <img src="../assets/icons-phosphor/sprout.svg" width="16" height="16" alt=""> | [Heavy graphics that stay up](HEAVY-GRAPHICS-THAT-STAY-UP.md) | rebuild after a lost graphics context, let a slow-frames guard step up as well as down, let the visitor choose and see the level, honour reduced motion, say when a page is heavy | the workflow prints it |
 | <img src="../assets/icons-phosphor/badge-check.svg" width="16" height="16" alt=""> | [The members' edition of a profile](MEMBERS-PROFILE.md) | show signed-in members the full public welcome plus their own section, kept in step by a daily workflow | [PDF](pdf/MEMBERS-PROFILE.pdf) |
 
 ## <img src="../assets/icons-phosphor/sparkles.svg" width="24" height="24" alt=""> Patterns worth borrowing
