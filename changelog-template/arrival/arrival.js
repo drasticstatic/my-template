@@ -132,12 +132,30 @@
  *   A lineage note        if one is waiting (<html data-lineage-pending>, or an open
  *                         dialog[data-lineage]), the splash waits for its "lineage:ack" event.
  *   window.Arrival.lang() / .lang(id) / .words(section, orgWords) for modules and pages.
+ *
+ * Wave 10 (v1.6, 2026-12-12), what a site remembers; additive, so a v1.5 org.js keeps working:
+ *   The answer            the cookie (my-template patterns/the-cookie) keeps the one word "no" under
+ *                         ARRIVAL.storage.answer (default "<storage.key>:remember") when a visitor asks
+ *                         the site not to remember. A browser's Global Privacy Control signal
+ *                         (navigator.globalPrivacyControl) counts as the same answer. While either
+ *                         stands, the kit clears what it kept (its key, ":visits", ":langnote:*"), keeps
+ *                         nothing more, reads no legacy key, and every visit starts from the defaults.
+ *                         It listens for the cookie's "remember:change" event, and Arrival.keeps() says
+ *                         whether it may keep anything now.
+ *   A welcome per site    the splash opens by itself on the first visit to EACH site that wears the kit
+ *                         (data-arrival-site), so the portal having been seen never hides the AstroLog's
+ *                         welcome, or the other way round. Stored as `seen: { <siteId>: 1 }` beside the
+ *                         choices, which stay shared. A visitor who chose before 1.6 counts as having
+ *                         seen every welcome ("*"), as before. With the answer or the signal nothing is stored, so the
+ *                         splash is offered on the first page of each visit (arriving from another
+ *                         address, not a reload) and never forced twice in one visit; its fine print
+ *                         then says "For this visit only" instead of "Saved in this browser only".
  */
 (function () {
   "use strict";
   if (window.Arrival) return;
 
-  var VERSION = "1.5.2";
+  var VERSION = "1.6.0";
   // C0 is org.js as written; C is the same config in the visitor's language (v1.5: localize()).
   var C0 = window.ARRIVAL || {};
   var C = C0;
@@ -162,6 +180,7 @@
     enter: "Enter",
     tour: "Take the tour",
     saved: "Saved in this browser only.",
+    notSaved: "For this visit only: this site has been asked not to remember.",
     light: "Light",
     motion: "Motion",
     contrast: "Contrast",
@@ -642,9 +661,43 @@
   /* ── storage: every access guarded ─────────────────────────────────────────────────────── */
   var S = C.storage || {};
   var KEY = S.key || "arrival";
+  // v1.6: the visitor's answer, kept by the cookie, and the browser's Global Privacy Control signal.
+  var ANSWER = S.answer || KEY + ":remember";
+  var GPC = (function () {
+    try {
+      return navigator.globalPrivacyControl === true;
+    } catch (e) {
+      return false;
+    }
+  })();
+  function answeredNo() {
+    if (GPC) return true;
+    try {
+      return localStorage.getItem(ANSWER) === "no";
+    } catch (e) {
+      return false;
+    }
+  }
+  var keptNot = answeredNo(); // as the page opened
+  // Everything the kit keeps: its key, and every name that starts "<key>:" (the answer apart, unless the
+  // browser sends the signal, when not even the answer stays).
+  function forget() {
+    ["localStorage", "sessionStorage"].forEach(function (where) {
+      try {
+        var s = window[where]; // reading it can throw where storage is blocked
+        for (var i = s.length - 1; i >= 0; i--) {
+          var k = s.key(i);
+          if (!k || (k === ANSWER && !GPC)) continue;
+          if (k === KEY || k.indexOf(KEY + ":") === 0 || k === ANSWER) s.removeItem(k);
+        }
+      } catch (e) {}
+    });
+  }
+  if (keptNot) forget();
   var store = {
     ok: (function () {
       try {
+        if (keptNot) return typeof localStorage.length === "number"; // read only: nothing is written to test it
         var t = "__arrival__";
         localStorage.setItem(t, "1");
         localStorage.removeItem(t);
@@ -661,6 +714,7 @@
       }
     },
     set: function (k, v) {
+      if (answeredNo()) return false; // v1.6: after "no", or with the signal, nothing is kept
       try {
         localStorage.setItem(k, v);
         return true;
@@ -727,7 +781,7 @@
     }
     if (saved && typeof saved === "object") {
       s = assign(s, saved);
-    } else if (S.legacy) {
+    } else if (S.legacy && !keptNot) {
       // Keys a site used before the kit, e.g. { light: "org-light", motion: "org-motion" }.
       var l = S.legacy.light && store.get(S.legacy.light);
       var m = S.legacy.motion && store.get(S.legacy.motion);
@@ -746,6 +800,9 @@
     if (!byId(SIZES, s.text) || !hasReading) s.text = SIZES[0].id;
     if (s.measure !== "comfy" || !hasMeasure) s.measure = "full";
     if (hasLangs && !langOf(s.lang)) s.lang = startLang();
+    // v1.6: which sites' welcomes this visitor has seen. Before 1.6 one flag (chosen) stood for every site, so
+    // a visitor who chose then counts as having seen them all ("*"), exactly as before.
+    if (!s.seen || typeof s.seen !== "object") s.seen = s.chosen ? { "*": 1 } : {};
     return s;
   }
 
@@ -807,7 +864,11 @@
       state.reading = "off";
       state.before = null;
     }
-    if (!tentative) state.chosen = true;
+    if (!tentative) {
+      state.chosen = true;
+      state.seen = assign({}, state.seen);
+      state.seen[siteId] = 1;
+    }
     apply();
     store.set(KEY, JSON.stringify(state));
     sync();
@@ -847,6 +908,14 @@
     for (var k = 0; k < SIZES.length; k++) if (SIZES[k].id === state.text) i = k;
     set({ text: SIZES[Math.max(0, Math.min(SIZES.length - 1, i + d))].id });
   }
+
+  // v1.6: the cookie says the visitor's answer changed. "No": clear what the kit kept. "Yes" again: keep the
+  // choices as they stand now.
+  window.addEventListener("remember:change", function (e) {
+    var keep = !(e && e.detail && e.detail.keep === false);
+    if (keep && !answeredNo()) store.set(KEY, JSON.stringify(state));
+    else forget();
+  });
 
   window.addEventListener("storage", function (e) {
     if (e.key !== KEY) return;
@@ -1295,8 +1364,23 @@
 
   /* ── first-visit splash: "Choose how you arrive" ──────────────────────────────────────── */
   var splashEl = null;
+  // v1.6: once for each site; with nothing kept, once a visit (the first page reached from elsewhere).
   function splashWanted() {
-    return store.ok && !state.chosen && C.splash !== false && root.getAttribute("data-arrival-splash") !== "off";
+    if (!store.ok || C.splash === false || root.getAttribute("data-arrival-splash") === "off") return false;
+    if (state.seen && (state.seen[siteId] || state.seen["*"])) return false;
+    return !answeredNo() || firstPageOfVisit();
+  }
+  function firstPageOfVisit() {
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (nav && (nav.type === "reload" || nav.type === "back_forward")) return false;
+    } catch (e) {}
+    if (!doc.referrer) return true;
+    try {
+      return new URL(doc.referrer).origin !== location.origin;
+    } catch (e) {
+      return true;
+    }
   }
   function splashHTML() {
     return panel(
@@ -1318,7 +1402,7 @@
       '<button type="button" class="arr-btn arr-btn-primary arr-shape" data-arr-enter>' + esc(W.enter) + icon("arrow-right") + "</button>" +
       '<button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arr-tour>' + icon("compass") + esc(W.tour) + "</button>" +
       (hasReading ? '<button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arr-read-enter title="' + esc(readingNote()) + '">' + icon("book-open-text") + esc(W.readEnter) + "</button>" : "") +
-      '<span class="arr-fine">' + esc(W.saved) + "</span></div>"
+      '<span class="arr-fine">' + esc(answeredNo() ? W.notSaved : W.saved) + "</span></div>"
     );
   }
   function openSplash() {
@@ -1562,7 +1646,7 @@
       STEPS = steps();
       var colsN = C.wedges || [];
       guideEl = makeDialog("arr-guide", "arr-guide-title", function () {
-        if (!state.chosen) set({}, false); // someone who took the tour has arrived
+        if (!state.chosen || !(state.seen && (state.seen[siteId] || state.seen["*"]))) set({}, false); // someone who took the tour has arrived (v1.6: on this site)
         if (location.hash === "#welcome") {
           try {
             history.replaceState(null, "", location.pathname + location.search);
@@ -2103,7 +2187,7 @@
      that day; the `prev` list stops a same-day entry the visitor already saw from counting twice).
      The first visit records the time and shows nothing; the splash covers first visits. */
   var NEWS_CFG = site.news !== undefined ? site.news : C.news;
-  var hasNews = NEWS_CFG !== false && store.ok && !!window.fetch;
+  var hasNews = NEWS_CFG !== false && store.ok && !keptNot && !!window.fetch;
   var NC = NEWS_CFG && typeof NEWS_CFG === "object" ? NEWS_CFG : {};
   var VKEY = NC.key || KEY + ":visits";
   var GAP = (NC.gapMinutes || 30) * 60000;
@@ -3643,6 +3727,7 @@
   // splash said it, and not where the page already shows it (<arrival-langnote>).
   function noteSeen(check) {
     var k = KEY + ":langnote:" + lang;
+    if (answeredNo()) return check ? !firstPageOfVisit() : false; // v1.6: nothing kept, so once a visit
     try {
       if (check && sessionStorage.getItem(k)) return true;
       sessionStorage.setItem(k, "1");
@@ -4159,6 +4244,10 @@
 
   window.Arrival = {
     version: VERSION,
+    // v1.6: may the kit keep anything now? false after the visitor's "no", or with Global Privacy Control.
+    keeps: function () {
+      return store.ok && !answeredNo();
+    },
     get: get,
     set: function (patch) { set(patch, false); },
     open: open,

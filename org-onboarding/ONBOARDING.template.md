@@ -29,6 +29,11 @@ Every change rehearses before it goes live, so nothing you try can break anythin
   - anyone's personal, medical or legal history.
 - **No secrets, ever.** Never paste a password or key into a chat or a file. The secret scan stops one
   that slips through.
+- **Our sites keep almost nothing on a visitor's device, and say so.** The small cookie at the bottom left
+  of every page of your site opens a card that lists everything the site keeps on a visitor's device, and
+  one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site
+  built this way stores nothing. More:
+  [What a site remembers](https://github.com/drasticstatic/my-template/blob/main/walkthroughs/WHAT-A-SITE-REMEMBERS.md).
 
 ## 🛡️ The secret scan (GitGuardian): the one check that stops a commit
 

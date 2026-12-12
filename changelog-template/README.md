@@ -13,7 +13,7 @@
 - Octagon Religious Research Group
 - Psanctuary and Psanctuary Church
 
-**Kit version:** 1.5.2.
+**Kit version:** 1.6.0.
 
 ---
 
@@ -30,6 +30,7 @@
 | 🌠 | **A star chart** of every site in the family, and designed **social cards** for each entry | `arrival/astro/`, `arrival/og/` |
 | 💛 | **Give, gently:** crypto giving through Reown with a QR for phones, receipts and tax notes, and a pledge of support. Nothing appears until an org has real addresses | `arrival/give/`, `arrival/pledge/` |
 | 🦶 | **One footer everywhere**, with Donate and the welcome guide always present | `arrival/arrival.css` |
+| 🍪 | **What the site remembers:** the small cookie at the bottom left of every page of your site opens a card that lists everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site built this way stores nothing. From kit 1.6 the kit obeys that answer, and each site's welcome opens on its own first visit | [`patterns/the-cookie/`](../patterns/the-cookie/README.md), `arrival/arrival.js` |
 
 ## 🚀 Adopt it in five steps
 
@@ -130,6 +131,31 @@ wallet" sits **"Try a practice gift"**. It walks through the real steps, and not
   dialog only, and closing it forgets everything. The real give path is untouched.
 - **On by default** wherever the give section is. `give: { practice: false }` hides it. Its words
   are in every language pack.
+
+## 🍪 What the site remembers (kit 1.6)
+
+**TL;DR:** the small cookie at the bottom left of every page of your site opens a card that lists
+everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a
+browser's Global Privacy Control switched on, a site built this way stores nothing. The cookie is its
+own small pattern ([`patterns/the-cookie/`](../patterns/the-cookie/README.md)); from 1.6 the kit obeys it.
+
+1. **The answer.** The cookie keeps the one word "no" under `<storage.key>:remember` (or
+   `storage.answer` in `org.js`). While it stands, or while the browser sends Global Privacy Control
+   (`navigator.globalPrivacyControl`), the kit clears what it kept (its key, `:visits`, `:langnote:*`),
+   keeps nothing more, reads no legacy key, and every visit starts from the org's defaults. The
+   splash's fine print then says *"For this visit only"*. `Arrival.keeps()` says which it is.
+2. **A welcome per site.** The splash opens on the first visit to **each** site that wears the kit
+   (`data-arrival-site`), so having seen the portal never hides the AstroLog's welcome, or the other way
+   round. The choices stay shared. Someone who chose before 1.6 counts as having seen every welcome.
+3. **Once a visit, with nothing kept.** With the answer or the signal, the splash is offered on the first
+   page of a visit (reached from another address, not a reload) and never forced twice in one visit.
+
+- **Nothing new to configure.** A 1.5 `org.js` keeps working; copy `arrival.js` and the four
+  `i18n/*.js` packs (one new word, `notSaved`) to the portal unchanged. Every page that loads the kit
+  from the portal by full URL (an AstroLog, a desk) gets 1.6 the moment the portal does.
+- **The site's own list** names the kit's items: `<storage.key>`, `<storage.key>:visits`, and
+  `<storage.key>:langnote:*` where there is more than one language. `check-remembers.py` reads the key
+  from `org.js` and fails if one is missing or the kit is older than 1.6.0.
 
 ## 🐇 Down the rabbit hole
 

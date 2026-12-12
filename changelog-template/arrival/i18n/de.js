@@ -38,6 +38,7 @@
     enter: "Eintreten",
     tour: "Rundgang starten",
     saved: "Nur in diesem Browser gespeichert.",
+    notSaved: "Nur für diesen Besuch: Diese Seite wurde gebeten, sich nichts zu merken.",
     light: "Licht",
     motion: "Bewegung",
     contrast: "Kontrast",

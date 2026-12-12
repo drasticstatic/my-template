@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The cookie: an example page</title>
+<meta name="color-scheme" content="light dark">
+<script>
+  /* Before the first paint: the light the visitor chose, but only when keeping is allowed. With the answer "no",
+     or the browser's Global Privacy Control signal, nothing is read and the page opens in its own light. */
+  (function () {
+    var d = document.documentElement;
+    try {
+      if (navigator.globalPrivacyControl === true || localStorage.getItem("example-remember") === "no") return;
+      var s = localStorage.getItem("example-scheme");
+      if (s === "light" || s === "dark") d.setAttribute("data-scheme", s);
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="cookie.css">
+<style>
+  :root {
+    --ground: #fbf7f0; --ink: #2a2118; --muted: #6b5d4f; --rule: #d9cdbd; --accent: #8a4b14; --on-accent: #fffaf3;
+    --cookie-dough: #e0b07a; --cookie-edge: #6e3f17; --cookie-chip: #3a2312; --cookie-line: 1.5;
+    --cookie-bg: var(--ground); --cookie-ink: var(--ink); --cookie-muted: var(--muted); --cookie-rule: var(--rule);
+    --cookie-accent: var(--accent); --cookie-on-accent: var(--on-accent); --cookie-focus: var(--accent);
+  }
+  :root[data-scheme="dark"] {
+    --ground: #1d1915; --ink: #f2e9dc; --muted: #c2b4a2; --rule: #4a4036; --accent: #f0b46e; --on-accent: #1d1915;
+    --cookie-dough: #c98f52; --cookie-edge: #f2d5ad; --cookie-chip: #2a170a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-scheme="light"]) {
+      --ground: #1d1915; --ink: #f2e9dc; --muted: #c2b4a2; --rule: #4a4036; --accent: #f0b46e; --on-accent: #1d1915;
+      --cookie-dough: #c98f52; --cookie-edge: #f2d5ad; --cookie-chip: #2a170a;
+    }
+  }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.05rem/1.55 system-ui, sans-serif; }
+  main { max-width: 38rem; margin: 0 auto; padding: 3rem 1.25rem 6rem; }
+  button.plain { font: inherit; padding: .5rem .9rem; border: 1px solid var(--rule); border-radius: 8px;
+    background: transparent; color: inherit; cursor: pointer; }
+  .welcome { border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.2rem; margin: 1.5rem 0; }
+  .welcome[hidden] { display: none; }
+  code { font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>An example page</h1>
+  <p>This page keeps two things on your device, and both are on its list: the light you chose, and that you have
+    seen its welcome. The cookie at the bottom left shows them, and asks the page not to remember.</p>
+
+  <section class="welcome" id="welcome" hidden aria-labelledby="welcome-title">
+    <h2 id="welcome-title">Welcome</h2>
+    <p>This is the welcome. It opens by itself on your first visit to this site, and not again once you close it.
+      If you ask the site not to remember, it is offered once a visit instead.</p>
+    <button type="button" class="plain" id="welcome-close">Close the welcome</button>
+  </section>
+
+  <p><button type="button" class="plain" id="scheme">Switch the light</button></p>
+  <p>Run the check from this folder: <code>python3 -I check-remembers.py .</code></p>
+</main>
+
+<script src="remembers.js"></script>
+<script src="cookie.js"></script>
+<script>
+  (function () {
+    var d = document.documentElement;
+    var dark = function () {
+      var s = d.getAttribute("data-scheme");
+      return s ? s === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    };
+    document.getElementById("scheme").addEventListener("click", function () {
+      var next = dark() ? "light" : "dark";
+      d.setAttribute("data-scheme", next);
+      Remember.set("example-scheme", next); /* keeps nothing after "no", or with the signal */
+    });
+
+    /* The welcome: opens by itself on the first visit to this site. With nothing kept, it is offered on the first
+       page of each visit (arriving from another address), and never forced twice in one visit. */
+    var w = document.getElementById("welcome");
+    var seen = Remember.get("example-welcome") === "seen";
+    if (!seen && (Remember.keeps() || Remember.firstPageOfVisit())) w.hidden = false;
+    document.getElementById("welcome-close").addEventListener("click", function () {
+      w.hidden = true;
+      Remember.set("example-welcome", "seen");
+    });
+  })();
+</script>
+</body>
+</html>

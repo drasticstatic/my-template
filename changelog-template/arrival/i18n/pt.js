@@ -38,6 +38,7 @@
     enter: "Entrar",
     tour: "Fazer o tour",
     saved: "Fica salvo só neste navegador.",
+    notSaved: "Só para esta visita: pediram a este site que não se lembre.",
     light: "Luz",
     motion: "Movimento",
     contrast: "Contraste",
