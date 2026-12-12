@@ -1,6 +1,7 @@
 name: Render procedures to PDF
 
 # Every <DEPT>/SOP-*.md becomes pdf/<DEPT>/SOP-*.pdf (Letter), committed back by the Actions bot.
+# So does every tutorials/*.md (pdf/tutorials/*.pdf).
 # The local twin is scripts/render-pdfs.sh; both read the same four tone shades.
 # ```mermaid blocks become SVG pictures first (scripts/mermaid-prerender.sh: @mermaid-js/mermaid-cli 12.0.0 via npx,
 # provenance in my-template/LUCID.md), because md-to-pdf would otherwise print the diagram's source text.
@@ -24,7 +25,7 @@ env:
 on:
   push:
     branches: [main]
-    paths: ["*/SOP-*.md", "assets/**", ".github/workflows/pdf.yml", "scripts/mermaid-prerender.sh", "scripts/pdf-footer.sh"]
+    paths: ["*/SOP-*.md", "tutorials/*.md", "assets/**", ".github/workflows/pdf.yml", "scripts/mermaid-prerender.sh", "scripts/pdf-footer.sh"]
   workflow_dispatch:
 
 permissions:
@@ -47,7 +48,7 @@ jobs:
           accent="${TONE_ACCENT:-$TONE_PRIMARY}"
           css="body{font-family:Helvetica,Arial,sans-serif} img{display:inline-block !important;vertical-align:-3px;margin:0 3px} h1{color:#$TONE_DEEP} h2{color:#$TONE_DEEP;border-bottom:2px solid #$TONE_PRIMARY;padding-bottom:4px} h3,h4{color:#$TONE_MID} a{color:#$accent} blockquote{border-left:4px solid #$accent;background:#$TONE_TINT;padding:6px 14px;margin-left:0} th{background:#$TONE_TINT;color:#$TONE_DEEP} details>summary{font-weight:600;color:#$TONE_MID} hr{border:0;border-top:1px solid #$TONE_PRIMARY;opacity:.45} pre{background:#f8fafc;border:1px solid #e2e8f0;padding:8px 10px;white-space:pre-wrap} code{font-size:.92em} img[src*=_print-]{display:block !important;max-width:100% !important;height:auto !important;margin:10px auto !important}"
           shopt -s nullglob
-          for f in */SOP-*.md; do
+          for f in */SOP-*.md tutorials/*.md; do
             case "$f" in _template/*|pdf/*) continue;; esac
             dept="$(dirname "$f")"; base="$(basename "$f" .md)"
             mkdir -p "pdf/$dept"
