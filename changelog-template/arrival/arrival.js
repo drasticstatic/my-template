@@ -1247,7 +1247,7 @@
       (hasContrast ? '<fieldset class="arr-field"><legend>' + esc(W.contrast) + "</legend>" + contrastSwitch() + "</fieldset>" : "") +
       '<div class="arr-rule" role="presentation"></div>' +
       '<a class="arr-link" href="#welcome" data-arrival-open="guide">' + icon("compass") + "<span>" + esc(W.openGuide) + "</span><kbd>?</kbd></a>" +
-      (C.splash !== false ? '<a class="arr-link" href="#arrive" data-arrival-open="splash">' + icon("door-open") + "<span>" + esc(W.welcomeAgain) + "</span></a>" : "") + // v1.7
+      (C.splash !== false ? '<a class="arr-link" href="#arrive" data-arrival-open="splash">' + icon("hand-waving") + "<span>" + esc(W.welcomeAgain) + "</span></a>" : "") + // v1.7
       '<button type="button" class="arr-link" data-arrival-open="search">' + icon("magnifying-glass") + "<span>" + esc(W.searchAll) + "</span><kbd>/</kbd></button>" +
       '<p class="arr-fine" data-arr-saved>' + esc(answeredNo() ? W.notSaved : W.saved) + "</p>" +
       "</div></div></div></span></div>";
@@ -1484,7 +1484,7 @@
             para((G.welcome || {}).more) +
             // v1.7: every welcome guide has a way back to "Choose how you arrive".
             (C.splash !== false
-              ? '<p class="arr-again"><button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arrival-open="splash">' + icon("door-open") + esc(W.welcomeAgain) + "</button> " +
+              ? '<p class="arr-again"><button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arrival-open="splash">' + icon("hand-waving") + esc(W.welcomeAgain) + "</button> " +
                 '<span class="arr-fine">' + esc(W.welcomeAgainNote) + "</span></p>"
               : "")
           );
@@ -2542,7 +2542,7 @@
     if (ESS.welcome !== false && C.splash !== false) {
       var ow = typeof ESS.welcome === "object" ? ESS.welcome : {};
       var gw = all.arrive || all.welcome || find(function (x) { return x.open === "splash" || x.open === "arrive"; });
-      out.push(assign({ id: "arrive", label: W.welcome, icon: "door-open", href: "#arrive", note: W.welcomeNote }, only(gw, ["label", "icon", "note"]), ow, { open: "splash" }));
+      out.push(assign({ id: "arrive", label: W.welcome, icon: "hand-waving", href: "#arrive", note: W.welcomeNote }, only(gw, ["label", "icon", "note"]), ow, { open: "splash" }));
     }
     if (ESS.guide !== false) {
       var og = typeof ESS.guide === "object" ? ESS.guide : {};
