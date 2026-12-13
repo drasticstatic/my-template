@@ -9,7 +9,7 @@ banner and constellation the home's profile shows, each with a real "Play it aga
         --profile ~/ORG/.github/profile/README.md --site https://org.github.io/ --out replay/index.html
     ... --extra "banner.svg|Its name|its alt text|where it sits"                 # a banner the profile does not show
     ... --into employees/index.html                                              # set it into one of the site's own pages
-    ... --fragment                                                               # only the section, for a built site
+    ... --next --out src/app/replay                                              # a built Next.js site: its own page
 
 What it promises:
   * Nothing is loaded from elsewhere. Every picture is written into the page itself; a replay makes a fresh copy of the
@@ -157,6 +157,165 @@ SCRIPT = """(function(){
 })();"""
 
 
+def facts(s, every):
+    """What a picture is, for any way out: its addresses, its shape, and how it moves on GitHub."""
+    text = s["light"].read_text(encoding="utf-8")
+    box = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
+    w, h = (round(float(box.group(1))), round(float(box.group(2)))) if box else (1200, 260)
+    if "-again-" in text:
+        how = f"on GitHub it plays once, then again by itself {mb.every_words(every)}" if every else "on GitHub it plays once"
+    elif re.search(r"animation:[^;}]*infinite", text) and not re.search(r"animation:(?![^;}]*infinite)[^;}]*\b(both|forwards)\b", text):
+        how = "on GitHub it moves without end"
+    else:
+        how = "on GitHub it plays once"
+    dark = data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True) if s.get("dark") else None
+    return {"name": s["name"], "where": s["where"], "how": how, "alt": s["alt"], "width": w, "height": h, "light": data_uri(text), "dark": dark}
+
+
+WORDS = {
+    "calm": "Your device asks for less motion, so every picture here shows finished and holds still, as it does on GitHub. That is on purpose: the buttons say so instead of playing.",
+    "said_calm": "Shown finished: your device asks for less motion, so the picture holds still.",
+    "said_play": "Playing from the start.",
+    "note": "Nothing on this page is fetched from elsewhere: every picture is written into the page itself.",
+}
+
+
+def lede(home, n):
+    return f"The {'pictures' if n > 1 else 'picture'} on the GitHub page of {home}, {'each with a button' if n > 1 else 'with a button'} that plays it from the start whenever you like."
+
+
+NEXT_REPLAY = """"use client";
+/* The buttons of the replay page. Written by my-template's scripts/make-replay.py; run it again rather than editing.
+   A picture inside an <img> restarts its motion only as a new picture, so a button makes a fresh copy (a blob:
+   address) of the picture written into scenes.ts. Nothing is fetched. With reduced motion a button says why it does
+   not play. Without script the buttons never appear. */
+import { useState, useSyncExternalStore } from "react";
+import { replay } from "./scenes";
+
+type Made = { light: string; dark: string | null } | null;
+const QUERY = "(prefers-reduced-motion: reduce)";
+
+function watch(changed: () => void) {
+  const m = window.matchMedia(QUERY);
+  m.addEventListener("change", changed);
+  return () => m.removeEventListener("change", changed);
+}
+const never = () => () => {};
+
+function fresh(uri: string) {
+  return URL.createObjectURL(new Blob([decodeURIComponent(uri.slice(uri.indexOf(",") + 1))], { type: "image/svg+xml" }));
+}
+
+export default function Replay() {
+  // the reader's setting, read from the browser (false while the page is written out, before any browser has it)
+  const calm = useSyncExternalStore(watch, () => window.matchMedia(QUERY).matches, () => false);
+  // the buttons appear only once the script runs, so a page without script shows none that do nothing
+  const ready = useSyncExternalStore(never, () => true, () => false);
+  const [made, setMade] = useState<Made[]>(() => replay.scenes.map(() => null));
+  const [said, setSaid] = useState<string[]>(() => replay.scenes.map(() => ""));
+  function play(i: number) {
+    const say = (t: string) => setSaid((all) => all.map((x, k) => (k === i ? t : x)));
+    if (calm) return say(replay.saidCalm);
+    const sc = replay.scenes[i];
+    const old = made[i];
+    setMade((all) => all.map((x, k) => (k === i ? { light: fresh(sc.light), dark: sc.dark ? fresh(sc.dark) : null } : x)));
+    say(replay.saidPlay);
+    if (old) window.setTimeout(() => [old.light, old.dark].forEach((u) => u && URL.revokeObjectURL(u)), 2000);
+  }
+  return (
+    <>
+      <p className="replay-calm" data-calm hidden={!calm}>{replay.calm}</p>
+      {replay.scenes.map((sc, i) => {
+        const m = made[i];
+        return (
+          <figure className="replay-scene" key={sc.name + i}>
+            <picture key={m ? m.light : "first"}>
+              {sc.dark ? <source media="(prefers-color-scheme: dark)" srcSet={m?.dark ?? sc.dark} /> : null}
+              <img src={m?.light ?? sc.light} alt={sc.alt} width={sc.width} height={sc.height} decoding="async" />
+            </picture>
+            <figcaption>
+              <span className="replay-words">
+                <span className="replay-name" id={`scene-${i}-name`}>{sc.name}</span>
+                <span className="replay-alt">{sc.where} · {sc.how}</span>
+              </span>
+              {ready ? (
+                <button type="button" className="replay-btn" data-again aria-describedby={`scene-${i}-name`} onClick={() => play(i)}>
+                  Play it again
+                </button>
+              ) : null}
+              <span className="replay-say" role="status" aria-live="polite">{said[i]}</span>
+            </figcaption>
+          </figure>
+        );
+      })}
+    </>
+  );
+}
+"""
+
+NEXT_PAGE = """/* The replay page: every picture on this home's GitHub page, each with a "Play it again" button. A README allows no
+   button, so the profile links here. Written by my-template's scripts/make-replay.py; run it again rather than editing. */
+import type { Metadata } from "next";
+import Replay from "./Replay";
+import { replay } from "./scenes";
+import "./replay.css";
+
+export const metadata: Metadata = { title: "Play it again", description: replay.description };
+
+export default function ReplayPage() {
+  return (
+    <section className="replay" aria-labelledby="replay-h">
+      <p className="replay-kicker">{replay.kicker}</p>
+      <h1 id="replay-h">Play it again</h1>
+      <p className="replay-lede">{replay.lede}</p>
+      <Replay />
+      <noscript>
+        <p className="replay-note">The buttons need the page&apos;s small script. Without it, reloading the page plays every picture again.</p>
+      </noscript>
+      <p className="replay-note">{replay.note}</p>
+    </section>
+  );
+}
+"""
+
+NEXT_STYLE = """/* The replay page's own look, scoped to .replay. It takes its words' colour and its theme from the site; only the
+   button wears the home's colour, chosen so its words read on it (contrast checked when written). */
+.replay{--btn:#%(light_btn)s;--btn-ink:#%(light_btn_ink)s;width:100%%;max-width:62rem;margin:0 auto;padding:2.5rem 1.25rem 3rem;box-sizing:border-box}
+.replay .replay-kicker{margin:0 0 .25rem;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.replay h1{margin:0 0 .5rem;font-size:clamp(1.6rem,3.2vw,2.2rem);line-height:1.15}
+.replay .replay-lede{margin:0 0 1.25rem;max-width:46rem;line-height:1.55}
+.replay .replay-calm{margin:0 0 1rem;padding:.6rem .8rem;border-left:4px solid var(--btn);background:color-mix(in srgb,currentColor 7%%,transparent);border-radius:6px;max-width:46rem;line-height:1.5}
+.replay .replay-calm[hidden]{display:none}
+.replay .replay-scene{margin:0 0 1.6rem;padding:0;border:1px solid color-mix(in srgb,currentColor 22%%,transparent);background:color-mix(in srgb,currentColor 5%%,transparent);border-radius:14px;overflow:hidden}
+.replay .replay-scene img{display:block;width:100%%;height:auto}
+.replay figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 1rem .9rem;line-height:1.45}
+.replay .replay-words{flex:1 1 20rem;min-width:0}
+.replay .replay-name{display:block;font-weight:700}
+.replay .replay-alt{display:block;opacity:.82;font-size:.92rem}
+.replay .replay-btn{flex:0 0 auto;font:inherit;font-weight:700;font-size:.95rem;padding:.55rem 1rem;min-height:44px;border-radius:999px;border:2px solid color-mix(in srgb,currentColor 35%%,var(--btn));background:var(--btn);color:var(--btn-ink);cursor:pointer}
+.replay .replay-btn:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.replay .replay-say{flex:1 0 100%%;min-height:1.2em;margin:0;font-size:.9rem;opacity:.82}
+.replay .replay-note{opacity:.82;font-size:.9rem;max-width:46rem;line-height:1.5}
+"""
+
+
+def write_next(folder, home, kicker, scenes, every, style):
+    """A built (Next.js) site: the page, its buttons, its look, and the pictures as data, in src/app/replay/."""
+    import json
+    folder.mkdir(parents=True, exist_ok=True)
+    data = {"home": home, "kicker": kicker, "lede": lede(home, len(scenes)),
+            "description": f"The pictures on the GitHub page of {home}, each with a button that plays it again.",
+            "calm": WORDS["calm"], "saidCalm": WORDS["said_calm"], "saidPlay": WORDS["said_play"], "note": WORDS["note"],
+            "scenes": [facts(s, every) for s in scenes]}
+    head = ("/* The pictures on this home's GitHub page, written into the page. Written by my-template's scripts/make-replay.py\n"
+            "   from the profile README; run it again rather than editing. */\nexport const replay = ")
+    (folder / "scenes.ts").write_text(head + json.dumps(data, ensure_ascii=False, indent=2) + " as const;\n", encoding="utf-8")
+    (folder / "Replay.tsx").write_text(NEXT_REPLAY, encoding="utf-8")
+    (folder / "page.tsx").write_text(NEXT_PAGE, encoding="utf-8")
+    (folder / "replay.css").write_text(NEXT_STYLE % style, encoding="utf-8")
+    return sum(len((folder / f).read_bytes()) for f in ("scenes.ts", "Replay.tsx", "page.tsx", "replay.css"))
+
+
 def fragment(home, scenes, every, kicker):
     figs = []
     for i, s in enumerate(scenes, 1):
@@ -254,7 +413,8 @@ def main():
     ap.add_argument("--site", help="the site's address, for the way back and the canonical link")
     ap.add_argument("--lang", default="en")
     ap.add_argument("--into", metavar="PAGE", help="one of the site's own pages: keep its head, bar and foot, put this in its <main>")
-    ap.add_argument("--fragment", action="store_true", help="write only the section and its style (for a built site)")
+    ap.add_argument("--fragment", action="store_true", help="write only the section and its style")
+    ap.add_argument("--next", action="store_true", help="a built Next.js site: --out is the folder src/app/replay/ (page, buttons, look, pictures)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     shades = tuple(x.strip().lstrip("#").lower() for x in a.palette.split(","))
@@ -275,6 +435,10 @@ def main():
                 if bad:
                     sys.exit(f"make-replay: {s[k]} fails the banner check: {bad}")
     style = tones(shades)
+    if a.next:
+        size = write_next(Path(a.out), a.home, a.kicker or a.home, scenes, a.again, style)
+        print(f"{a.out}: {len(scenes)} picture{'s' if len(scenes) != 1 else ''}, {size / 1024:.1f} KB in four files")
+        return 0
     frag = fragment(a.home, scenes, a.again, a.kicker or a.home)
     if a.fragment:
         page = f"<style>\n{STYLE % style}\n</style>\n{frag}\n"
