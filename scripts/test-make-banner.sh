@@ -158,6 +158,15 @@ printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (p
 python3 "$MB" --check "$T/i" >/dev/null && ok "--check allows a picture baked into the file" || no "--check refused a baked picture"
 for f in e f g h; do python3 "$MB" --check "$T/$f" >/dev/null && no "--check passed a bad banner ($f)" || ok "--check refuses bad banner $f"; done
 
+# the replay page: every banner a profile shows, written into the page, a button for each, nothing from elsewhere
+mkdir -p "$T/page/assets"
+python3 "$MB" --title "a home" --subtitle s --family teal --motif lawn --count 5 --again 180 --out "$T/page/assets/banner.svg" >/dev/null
+printf '<p align="center"><img alt="A home: a lawn." src="https://raw.githubusercontent.com/someone/.github/main/profile/assets/banner.svg" width="100%%"></p>\n' > "$T/page/README.md"
+python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/README.md" --out "$T/rp" >/dev/null \
+  && grep -q 'data:image/svg+xml' "$T/rp" && [ "$(grep -c 'data-again' "$T/rp")" -ge 1 ] && grep -q 'alt="A home: a lawn."' "$T/rp" && ! grep -Eq '(src|srcset)="https?:' "$T/rp" \
+  && ok "make-replay.py writes a page with the profile's banner in it and a button, asking nothing from elsewhere" || no "make-replay.py failed"
+rm -f "$T/page/assets/banner.svg" "$T/rp"
+
 # a title or subtitle that cannot fit is refused, not squeezed
 python3 "$MB" --title "$(printf 'x%.0s' 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0)" --subtitle s --family lab >/dev/null 2>&1 && no "an unbreakable long title was accepted" || ok "a title too long is refused"
 
