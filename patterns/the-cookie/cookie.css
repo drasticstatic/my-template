@@ -1,4 +1,4 @@
-/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.0.0
+/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.1.0
  *
  * Copy this file unchanged. A site gives the cookie its own look by setting these variables in its own
  * stylesheet, once for each colour scheme it has. Each falls back to the browser's own colours.
@@ -108,7 +108,8 @@
   height: 2rem;
 }
 .cookie-close,
-.cookie-ask {
+.cookie-ask,
+.cookie-welcome {
   font: inherit;
   cursor: pointer;
   border-radius: calc(var(--cookie-radius, 14px) * 0.6);
@@ -171,8 +172,35 @@
   margin: 1rem 0 0;
 }
 .cookie-actions[hidden],
+.cookie-again[hidden],
 .cookie-state[hidden] {
   display: none;
+}
+/* v1.1: what is fetched from elsewhere, and the way back to the welcome */
+.cookie-none {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
+.cookie-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin: 1.1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--cookie-rule, GrayText);
+}
+.cookie-again .cookie-note {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.cookie-welcome {
+  flex: none;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--cookie-accent, ButtonBorder);
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
 }
 .cookie-ask {
   padding: 0.6rem 1rem;

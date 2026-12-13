@@ -16,8 +16,9 @@ What it does:
      and finds each place the browser's storage or a cookie is touched.
   3. Fails if a file that is not a writer touches storage, if a name is kept or read that is not on the list,
      if anything sets a cookie, if something is kept outside the browser's simple storage, if the welcome kit
-     (arrival.js) is older than 1.6.0 or keeps a name the list leaves out, or if a page loads a file from an
-     address the list does not name.
+     (arrival.js) is older than 1.7.0 or keeps a name the list leaves out, if a page loads a file from an
+     address the list does not name, if a copy of the cookie (cookie.js) is older than 1.1.0, or if the site
+     has two languages and the card's words are not in each (the list's `i18n`).
 
 It exits with 1 if something is wrong, otherwise 0. It uses only Python's standard library and never goes online.
 The headless network list is still the last word on what a page asks for: a script can build an address this
@@ -79,6 +80,9 @@ if not lst.is_file():
     usage(f"no list file at {lst}")
 rel_list = lst.relative_to(site).as_posix()
 text = lst.read_text(encoding="utf-8")
+# The list's comments may show examples (v1.1): only what is outside them counts.
+text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
 
 
 def block(src, name, opener):
@@ -155,6 +159,16 @@ def listed(name):
 
 
 print(f"The list: {rel_list}")
+# v1.1: the languages the card must speak. The list's own `languages: ["en", "es"]`, and the welcome kit's
+# (org.js `languages: { list: [{ id: ... }] }`), read further down; `base` is the language the list is written in.
+m = re.search(r'\bbase\s*:\s*"([^"]+)"', text)
+base = (m.group(1) if m else "en").lower()
+langs = set()
+m = re.search(r"\blanguages\s*:\s*\[([^\]]*)\]", text)
+if m:
+    langs |= {x.lower() for x in re.findall(r'"([^"]+)"', m.group(1))}
+i18n_block = block(text, "i18n", "{") or ""
+
 if items and not answer:
     fail("the list keeps items but names no answer: a visitor would have no way to say no.")
 for n in items + ([answer] if answer else []):
@@ -208,7 +222,14 @@ for path in every:
         continue
     raw = path.read_text(encoding="utf-8", errors="replace")
     if raw.lstrip().startswith("/*! The cookie"):
-        continue  # the pattern's own script: it touches storage only for what the list names
+        # The pattern's own script or stylesheet: it touches storage only for what the list names. From 1.1 its
+        # card says what is fetched from elsewhere, speaks the site's languages and leads back to the welcome.
+        vm0 = re.search(r"the-cookie · v(\d+)\.(\d+)\.(\d+)", raw[:200])
+        if not vm0 or tuple(int(x) for x in vm0.groups()) < (1, 1, 0):
+            fail(f"{rel} is a copy of the cookie older than 1.1.0: copy cookie.js and cookie.css again from the pattern.")
+        else:
+            print(f"ok    {rel} is the cookie {'.'.join(vm0.groups())}")
+        continue
     code = strip(raw, path.suffix.lower())
 
     for u in loads_html.findall(code):
@@ -263,8 +284,8 @@ if kit:
         fail(f"{kit} is a writer, but it or the org.js beside it is missing.")
     else:
         vm = re.search(r'var VERSION = "(\d+)\.(\d+)\.(\d+)"', kit_path.read_text(encoding="utf-8"))
-        if not vm or tuple(int(x) for x in vm.groups()) < (1, 6, 0):
-            fail(f"{kit} is older than kit 1.6.0, which is the first to read the answer and the browser's signal.")
+        if not vm or tuple(int(x) for x in vm.groups()) < (1, 7, 0):
+            fail(f"{kit} is older than kit 1.7.0, the first with Welcome in the footer and the guide (1.6 was the first to read the answer and the browser's signal).")
         org = strip(org_path.read_text(encoding="utf-8"), ".js")
         sb = block(org, "storage", "{") or ""
         km = re.search(r'\bkey\s*:\s*(?:"([^"]+)"|([A-Za-z_$][\w$]*))', sb)
@@ -279,6 +300,9 @@ if kit:
         need = [kit_key, kit_key + ":visits"]
         if re.search(r"\blanguages\s*[:=]", org):
             need.append(kit_key + ":langnote:*")
+            lm = re.search(r"\blanguages\s*[:=]\s*\{\s*list\s*:\s*\[(.*?)\]", org, re.S)
+            if lm:
+                langs |= {x.lower() for x in re.findall(r'\bid\s*:\s*"([^"]+)"', lm.group(1))}
         # Names an earlier version of the site kept, which the kit still reads once so a choice carries over.
         lb2 = re.search(r"\blegacy\s*:\s*\{([^}]*)\}", sb)
         for lit, ident in re.findall(r'"([^"]+)"|\b([A-Z_][A-Z0-9_]*)\b', lb2.group(1) if lb2 else ""):
@@ -296,6 +320,30 @@ if kit:
             fail(f"the welcome kit reads its answer from {kit_answer}, but the list's answer is {answer}.")
         if failed == before:
             print(f"ok    {kit}: the welcome kit's names ({', '.join(need)}) and its answer are on the list")
+
+# v1.1: on a site with two languages the card speaks both: words, every item, every address.
+for lang in sorted(langs - {base}):
+    lb3 = block(i18n_block, lang, "{") if i18n_block else None
+    if lb3 is None:
+        lb3 = block(i18n_block, '"' + lang + '"', "{") if i18n_block else None
+    if lb3 is None:
+        fail(f"the site speaks {lang}, but the list has no words for the card in it (i18n.{lang}).")
+        continue
+    before = failed
+    wb3 = block(lb3, "words", "{") or ""
+    for wk in ("label", "title"):
+        if not re.search(r"\b" + wk + r"\s*:", wb3):
+            fail(f"i18n.{lang}.words has no {wk}: the cookie's name would stay in {base}.")
+    ib3 = block(lb3, "items", "{") or ""
+    for n in items + ([answer] if answer else []):
+        if '"' + n + '"' not in ib3:
+            fail(f"i18n.{lang}.items has no words for {n}.")
+    hb3 = block(lb3, "loadsFrom", "{") or ""
+    for h in hosts:
+        if '"' + h + '"' not in hb3:
+            fail(f"i18n.{lang}.loadsFrom has no words for {h}.")
+    if failed == before:
+        print(f"ok    the card speaks {lang} too: its words, every item and every address")
 
 for h in sorted(found_hosts):
     if h in hosts:

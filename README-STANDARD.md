@@ -153,7 +153,9 @@ A private repository whose README syncs to a public twin carries its pictures wi
 When the repository is a site (the `Live` badge above links to it), the site itself carries **the cookie**: a small
 drawing at the bottom left of every page that opens a card listing everything the site keeps on a visitor's device,
 with one button that asks it to keep nothing, and that keeps nothing at all for a browser that sends Global Privacy
-Control. The files to copy, the seven rules and the check: [`patterns/the-cookie/`](./patterns/the-cookie/README.md).
+Control. The card says what is fetched from elsewhere ("Nothing", or each address), and where the site has a welcome,
+a **Welcome** control in its foot and in the card opens it again. The files to copy, the nine rules and the check:
+[`patterns/the-cookie/`](./patterns/the-cookie/README.md).
 For the site's owner, in plain words: [What a site remembers](./walkthroughs/WHAT-A-SITE-REMEMBERS.md).
 
 ## <img src="assets/icons-phosphor/scan-search.svg" width="24" height="24" alt=""> Images

@@ -34,6 +34,9 @@ Every change rehearses before it goes live, so nothing you try can break anythin
   one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site
   built this way stores nothing. More:
   [What a site remembers](https://github.com/drasticstatic/my-template/blob/main/walkthroughs/WHAT-A-SITE-REMEMBERS.md).
+- **The welcome opens again whenever you like.** **Welcome**, at the foot of every page of your site and of its
+  record of changes, opens *Choose how you arrive* again, and so does the Welcome button in the cookie's card. There is
+  no need for a private window to see it twice.
 
 ## 🛡️ The secret scan (GitGuardian): the one check that stops a commit
 

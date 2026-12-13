@@ -41,6 +41,8 @@
     background: transparent; color: inherit; cursor: pointer; }
   .welcome { border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.2rem; margin: 1.5rem 0; }
   .welcome[hidden] { display: none; }
+  footer { max-width: 38rem; margin: 0 auto; padding: 1rem 1.25rem 5rem; border-top: 1px solid var(--rule);
+    display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
   code { font-size: .9em; }
 </style>
 </head>
@@ -53,13 +55,18 @@
   <section class="welcome" id="welcome" hidden aria-labelledby="welcome-title">
     <h2 id="welcome-title">Welcome</h2>
     <p>This is the welcome. It opens by itself on your first visit to this site, and not again once you close it.
-      If you ask the site not to remember, it is offered once a visit instead.</p>
+      If you ask the site not to remember, it is offered once a visit instead. Welcome, at the foot of this page and
+      in the cookie's card, opens it again at any time.</p>
     <button type="button" class="plain" id="welcome-close">Close the welcome</button>
   </section>
 
   <p><button type="button" class="plain" id="scheme">Switch the light</button></p>
   <p>Run the check from this folder: <code>python3 -I check-remembers.py .</code></p>
 </main>
+<footer>
+  <span>The foot of the page.</span>
+  <button type="button" class="plain" id="welcome-again">Welcome</button>
+</footer>
 
 <script src="remembers.js"></script>
 <script src="cookie.js"></script>
@@ -77,14 +84,24 @@
     });
 
     /* The welcome: opens by itself on the first visit to this site. With nothing kept, it is offered on the first
-       page of each visit (arriving from another address), and never forced twice in one visit. */
+       page of each visit (arriving from another address), and never forced twice in one visit. The kept word is
+       the welcome's round: raise ROUND and every visitor meets the welcome once more. */
+    var ROUND = "seen-2";
     var w = document.getElementById("welcome");
-    var seen = Remember.get("example-welcome") === "seen";
+    var seen = Remember.get("example-welcome") === ROUND;
     if (!seen && (Remember.keeps() || Remember.firstPageOfVisit())) w.hidden = false;
+    var openWelcome = function () {
+      w.hidden = false;
+      document.getElementById("welcome-close").focus();
+    };
     document.getElementById("welcome-close").addEventListener("click", function () {
       w.hidden = true;
-      Remember.set("example-welcome", "seen");
+      Remember.set("example-welcome", ROUND);
     });
+    /* The way back: Welcome in the foot, and the cookie's card (the list says welcome: true, so the card sends
+       "remember:welcome" and this page answers it). */
+    document.getElementById("welcome-again").addEventListener("click", openWelcome);
+    window.addEventListener("remember:welcome", openWelcome);
   })();
 </script>
 </body>
