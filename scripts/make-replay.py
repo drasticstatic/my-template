@@ -157,40 +157,78 @@ SCRIPT = """(function(){
 })();"""
 
 
-def facts(s, every):
-    """What a picture is, for any way out: its addresses, its shape, and how it moves on GitHub."""
-    text = s["light"].read_text(encoding="utf-8")
-    box = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
-    w, h = (round(float(box.group(1))), round(float(box.group(2)))) if box else (1200, 260)
+NUM_ES = ("", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez")
+
+
+def every_es(every):
+    m = every / 60
+    if m == int(m) and 1 <= m <= 10:
+        return "cada minuto" if m == 1 else f"cada {NUM_ES[int(m)]} minutos"
+    return f"cada {every:g} segundos"
+
+
+def motion(text):
+    """How a picture moves on GitHub: it plays once and again ("again"), it moves without end ("loops"), or once."""
     if "-again-" in text:
-        how = f"on GitHub it plays once, then again by itself {mb.every_words(every)}" if every else "on GitHub it plays once"
-    elif re.search(r"animation:[^;}]*infinite", text) and not re.search(r"animation:(?![^;}]*infinite)[^;}]*\b(both|forwards)\b", text):
-        how = "on GitHub it moves without end"
-    else:
-        how = "on GitHub it plays once"
-    dark = data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True) if s.get("dark") else None
-    return {"name": s["name"], "where": s["where"], "how": how, "alt": s["alt"], "width": w, "height": h, "light": data_uri(text), "dark": dark}
+        return "again"
+    if re.search(r"animation:[^;}]*infinite", text) and not re.search(r"animation:(?![^;}]*infinite)[^;}]*\b(both|forwards)\b", text):
+        return "loops"
+    return "once"
 
 
-WORDS = {
-    "calm": "Your device asks for less motion, so every picture here shows finished and holds still, as it does on GitHub. That is on purpose: the buttons say so instead of playing.",
-    "said_calm": "Shown finished: your device asks for less motion, so the picture holds still.",
-    "said_play": "Playing from the start.",
-    "note": "Nothing on this page is fetched from elsewhere: every picture is written into the page itself.",
+# The page's words, in each language a site may have. A picture's alt text stays in the language its profile wrote it in.
+SAYS = {
+    "en": {
+        "title": "Play it again", "button": "Play it again",
+        "lede": lambda home, n: f"The {'pictures' if n > 1 else 'picture'} on the GitHub page of {home}, {'each with a button' if n > 1 else 'with a button'} that plays it from the start whenever you like.",
+        "description": lambda home: f"The pictures on the GitHub page of {home}, each with a button that plays it again.",
+        "calm": "Your device asks for less motion, so every picture here shows finished and holds still, as it does on GitHub. That is on purpose: the buttons say so instead of playing.",
+        "saidCalm": "Shown finished: your device asks for less motion, so the picture holds still.",
+        "saidPlay": "Playing from the start.",
+        "note": "Nothing on this page is fetched from elsewhere: every picture is written into the page itself.",
+        "noscript": "The buttons need the page's small script. Without it, reloading the page plays every picture again.",
+        "how": lambda kind, every: {"again": f"on GitHub it plays once, then again by itself {mb.every_words(every)}", "loops": "on GitHub it moves without end", "once": "on GitHub it plays once"}[kind],
+        "names": {}, "places": {},
+    },
+    "es": {
+        "title": "Ver de nuevo", "button": "Ver de nuevo",
+        "lede": lambda home, n: (f"Las imágenes de la página de GitHub de {home}, cada una con un botón que la reproduce desde el principio cuando quieras." if n > 1
+                                 else f"La imagen de la página de GitHub de {home}, con un botón que la reproduce desde el principio cuando quieras."),
+        "description": lambda home: f"Las imágenes de la página de GitHub de {home}, cada una con un botón para verla de nuevo.",
+        "calm": "Tu dispositivo pide menos movimiento, así que cada imagen se muestra terminada y quieta, como en GitHub. Es a propósito: los botones lo dicen en lugar de reproducirla.",
+        "saidCalm": "Se muestra terminada: tu dispositivo pide menos movimiento, así que la imagen queda quieta.",
+        "saidPlay": "Reproduciendo desde el principio.",
+        "note": "Nada en esta página se trae de otro sitio: cada imagen está escrita en la página misma.",
+        "noscript": "Los botones necesitan el pequeño script de la página. Sin él, al recargar la página se reproducen todas las imágenes otra vez.",
+        "how": lambda kind, every: {"again": f"en GitHub se reproduce una vez y luego otra vez sola, {every_es(every)}", "loops": "en GitHub se mueve sin fin", "once": "en GitHub se reproduce una vez"}[kind],
+        "names": {"The banner": "El banner", "The constellation": "La constelación"},
+        "places": {"at the top of the profile": "arriba del perfil",
+                   "near the end of the profile, one star for each repository": "cerca del final del perfil, una estrella por cada repositorio"},
+    },
 }
 
 
-def lede(home, n):
-    return f"The {'pictures' if n > 1 else 'picture'} on the GitHub page of {home}, {'each with a button' if n > 1 else 'with a button'} that plays it from the start whenever you like."
+def facts(s, every, langs=("en",)):
+    """What a picture is, for any way out: its addresses, its shape, and, in each language, its name, where it sits and
+    how it moves on GitHub."""
+    text = s["light"].read_text(encoding="utf-8")
+    box = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
+    w, h = (round(float(box.group(1))), round(float(box.group(2)))) if box else (1200, 260)
+    kind = motion(text)
+    dark = data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True) if s.get("dark") else None
+    return {"name": {k: SAYS[k]["names"].get(s["name"], s["name"]) for k in langs},
+            "where": {k: SAYS[k]["places"].get(s["where"], s["where"]) for k in langs},
+            "how": {k: SAYS[k]["how"](kind, every) for k in langs},
+            "alt": s["alt"], "altLang": "en", "width": w, "height": h, "light": data_uri(text), "dark": dark}
 
 
 NEXT_REPLAY = """"use client";
-/* The buttons of the replay page. Written by my-template's scripts/make-replay.py; run it again rather than editing.
-   A picture inside an <img> restarts its motion only as a new picture, so a button makes a fresh copy (a blob:
-   address) of the picture written into scenes.ts. Nothing is fetched. With reduced motion a button says why it does
-   not play. Without script the buttons never appear. */
+/* The replay page's section and its buttons. Written by my-template's scripts/make-replay.py; run it again rather than
+   editing. A picture inside an <img> restarts its motion only as a new picture, so a button makes a fresh copy (a
+   blob: address) of the picture written into scenes.ts. Nothing is fetched. With reduced motion a button says why it
+   does not play. Without script the buttons never appear. */
 import { useState, useSyncExternalStore } from "react";
-import { replay } from "./scenes";
+import { replay, type Lang } from "./scenes";
 
 type Made = { light: string; dark: string | null } | null;
 const QUERY = "(prefers-reduced-motion: reduce)";
@@ -206,7 +244,8 @@ function fresh(uri: string) {
   return URL.createObjectURL(new Blob([decodeURIComponent(uri.slice(uri.indexOf(",") + 1))], { type: "image/svg+xml" }));
 }
 
-export default function Replay() {
+export default function Replay({ lang }: { lang: Lang }) {
+  const w = replay.langs[lang];
   // the reader's setting, read from the browser (false while the page is written out, before any browser has it)
   const calm = useSyncExternalStore(watch, () => window.matchMedia(QUERY).matches, () => false);
   // the buttons appear only once the script runs, so a page without script shows none that do nothing
@@ -215,32 +254,35 @@ export default function Replay() {
   const [said, setSaid] = useState<string[]>(() => replay.scenes.map(() => ""));
   function play(i: number) {
     const say = (t: string) => setSaid((all) => all.map((x, k) => (k === i ? t : x)));
-    if (calm) return say(replay.saidCalm);
+    if (calm) return say(w.saidCalm);
     const sc = replay.scenes[i];
     const old = made[i];
     setMade((all) => all.map((x, k) => (k === i ? { light: fresh(sc.light), dark: sc.dark ? fresh(sc.dark) : null } : x)));
-    say(replay.saidPlay);
+    say(w.saidPlay);
     if (old) window.setTimeout(() => [old.light, old.dark].forEach((u) => u && URL.revokeObjectURL(u)), 2000);
   }
   return (
-    <>
-      <p className="replay-calm" data-calm hidden={!calm}>{replay.calm}</p>
+    <section className="replay" aria-labelledby="replay-h">
+      <p className="replay-kicker">{replay.home}</p>
+      <h1 id="replay-h">{w.title}</h1>
+      <p className="replay-lede">{w.lede}</p>
+      <p className="replay-calm" data-calm hidden={!calm}>{w.calm}</p>
       {replay.scenes.map((sc, i) => {
         const m = made[i];
         return (
-          <figure className="replay-scene" key={sc.name + i}>
+          <figure className="replay-scene" key={sc.name.en + i}>
             <picture key={m ? m.light : "first"}>
               {sc.dark ? <source media="(prefers-color-scheme: dark)" srcSet={m?.dark ?? sc.dark} /> : null}
-              <img src={m?.light ?? sc.light} alt={sc.alt} width={sc.width} height={sc.height} decoding="async" />
+              <img src={m?.light ?? sc.light} alt={sc.alt} lang={sc.altLang === lang ? undefined : sc.altLang} width={sc.width} height={sc.height} decoding="async" />
             </picture>
             <figcaption>
               <span className="replay-words">
-                <span className="replay-name" id={`scene-${i}-name`}>{sc.name}</span>
-                <span className="replay-alt">{sc.where} · {sc.how}</span>
+                <span className="replay-name" id={`scene-${i}-name`}>{sc.name[lang]}</span>
+                <span className="replay-alt">{sc.where[lang]} · {sc.how[lang]}</span>
               </span>
               {ready ? (
                 <button type="button" className="replay-btn" data-again aria-describedby={`scene-${i}-name`} onClick={() => play(i)}>
-                  Play it again
+                  {w.button}
                 </button>
               ) : null}
               <span className="replay-say" role="status" aria-live="polite">{said[i]}</span>
@@ -248,35 +290,35 @@ export default function Replay() {
           </figure>
         );
       })}
-    </>
-  );
-}
-"""
-
-NEXT_PAGE = """/* The replay page: every picture on this home's GitHub page, each with a "Play it again" button. A README allows no
-   button, so the profile links here. Written by my-template's scripts/make-replay.py; run it again rather than editing. */
-import type { Metadata } from "next";
-import Replay from "./Replay";
-import { replay } from "./scenes";
-import "./replay.css";
-
-export const metadata: Metadata = { title: "Play it again", description: replay.description };
-
-export default function ReplayPage() {
-  return (
-    <section className="replay" aria-labelledby="replay-h">
-      <p className="replay-kicker">{replay.kicker}</p>
-      <h1 id="replay-h">Play it again</h1>
-      <p className="replay-lede">{replay.lede}</p>
-      <Replay />
       <noscript>
-        <p className="replay-note">The buttons need the page&apos;s small script. Without it, reloading the page plays every picture again.</p>
+        <p className="replay-note">{w.noscript}</p>
       </noscript>
-      <p className="replay-note">{replay.note}</p>
+      <p className="replay-note">{w.note}</p>
     </section>
   );
 }
 """
+
+NEXT_PAGE = """/* The replay page%(which)s: every picture on this home's GitHub page, each with a button that plays it again. A
+   README allows no button, so the profile links here. Written by my-template's scripts/make-replay.py; run it again
+   rather than editing. The title is written whole, so it names the page on any site, with or without a title template. */
+import type { Metadata } from "next";
+import Replay from "%(up)sReplay";
+import { replay } from "%(up)sscenes";
+import "%(up)sreplay.css";
+
+const w = replay.langs.%(lang)s;
+
+export const metadata: Metadata = {
+  title: { absolute: `${w.title} | ${replay.home}` },
+  description: w.description,%(alternates)s
+};
+
+export default function ReplayPage%(suffix)s() {
+  return <Replay lang="%(lang)s" />;
+}
+"""
+
 
 NEXT_STYLE = """/* The replay page's own look, scoped to .replay. It takes its words' colour and its theme from the site; only the
    button wears the home's colour, chosen so its words read on it (contrast checked when written). */
@@ -299,21 +341,38 @@ NEXT_STYLE = """/* The replay page's own look, scoped to .replay. It takes its w
 """
 
 
-def write_next(folder, home, kicker, scenes, every, style):
-    """A built (Next.js) site: the page, its buttons, its look, and the pictures as data, in src/app/replay/."""
+def write_next(folder, home, kicker, scenes, every, style, twins=()):
+    """A built (Next.js) site: the page, its section and buttons, its look, and the pictures as data, in
+    src/app/replay/. For each twin language (es), a page at src/app/<lang>/replay/ in that language, both naming each
+    other as their language twins."""
     import json
+    langs = ("en",) + tuple(twins)
     folder.mkdir(parents=True, exist_ok=True)
-    data = {"home": home, "kicker": kicker, "lede": lede(home, len(scenes)),
-            "description": f"The pictures on the GitHub page of {home}, each with a button that plays it again.",
-            "calm": WORDS["calm"], "saidCalm": WORDS["said_calm"], "saidPlay": WORDS["said_play"], "note": WORDS["note"],
-            "scenes": [facts(s, every) for s in scenes]}
-    head = ("/* The pictures on this home's GitHub page, written into the page. Written by my-template's scripts/make-replay.py\n"
-            "   from the profile README; run it again rather than editing. */\nexport const replay = ")
-    (folder / "scenes.ts").write_text(head + json.dumps(data, ensure_ascii=False, indent=2) + " as const;\n", encoding="utf-8")
+    data = {"home": kicker or home,
+            "langs": {k: {"title": SAYS[k]["title"], "button": SAYS[k]["button"], "lede": SAYS[k]["lede"](home, len(scenes)),
+                          "description": SAYS[k]["description"](home), "calm": SAYS[k]["calm"], "saidCalm": SAYS[k]["saidCalm"],
+                          "saidPlay": SAYS[k]["saidPlay"], "note": SAYS[k]["note"], "noscript": SAYS[k]["noscript"]} for k in langs},
+            "scenes": [facts(s, every, langs) for s in scenes]}
+    head = ("/* The pictures on this home's GitHub page, written into the page, and the page's words in each language. Written\n"
+            "   by my-template's scripts/make-replay.py from the profile README; run it again rather than editing. */\nexport const replay = ")
+    (folder / "scenes.ts").write_text(head + json.dumps(data, ensure_ascii=False, indent=2) + " as const;\n\nexport type Lang = keyof typeof replay.langs;\n", encoding="utf-8")
     (folder / "Replay.tsx").write_text(NEXT_REPLAY, encoding="utf-8")
-    (folder / "page.tsx").write_text(NEXT_PAGE, encoding="utf-8")
     (folder / "replay.css").write_text(NEXT_STYLE % style, encoding="utf-8")
-    return sum(len((folder / f).read_bytes()) for f in ("scenes.ts", "Replay.tsx", "page.tsx", "replay.css"))
+
+    def alternates(lang):
+        if not twins:
+            return ""
+        all_ = ", ".join([f'en: "/replay/"'] + [f'{t}: "/{t}/replay/"' for t in twins] + ['"x-default": "/replay/"'])
+        here = "/replay/" if lang == "en" else f"/{lang}/replay/"
+        return f'\n  alternates: {{ canonical: "{here}", languages: {{ {all_} }} }},'
+    (folder / "page.tsx").write_text(NEXT_PAGE % {"which": "", "up": "./", "lang": "en", "alternates": alternates("en"), "suffix": ""}, encoding="utf-8")
+    written = [folder / f for f in ("scenes.ts", "Replay.tsx", "page.tsx", "replay.css")]
+    for t in twins:
+        twin = folder.parent / t / "replay"
+        twin.mkdir(parents=True, exist_ok=True)
+        (twin / "page.tsx").write_text(NEXT_PAGE % {"which": f" in its {t} twin", "up": "../../replay/", "lang": t, "alternates": alternates(t), "suffix": t.capitalize()}, encoding="utf-8")
+        written.append(twin / "page.tsx")
+    return sum(len(f.read_bytes()) for f in written)
 
 
 def fragment(home, scenes, every, kicker):
@@ -415,6 +474,7 @@ def main():
     ap.add_argument("--into", metavar="PAGE", help="one of the site's own pages: keep its head, bar and foot, put this in its <main>")
     ap.add_argument("--fragment", action="store_true", help="write only the section and its style")
     ap.add_argument("--next", action="store_true", help="a built Next.js site: --out is the folder src/app/replay/ (page, buttons, look, pictures)")
+    ap.add_argument("--twin", action="append", default=[], choices=["es"], help="with --next: the same page in another language the site has, at src/app/<lang>/replay/")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     shades = tuple(x.strip().lstrip("#").lower() for x in a.palette.split(","))
@@ -436,8 +496,8 @@ def main():
                     sys.exit(f"make-replay: {s[k]} fails the banner check: {bad}")
     style = tones(shades)
     if a.next:
-        size = write_next(Path(a.out), a.home, a.kicker or a.home, scenes, a.again, style)
-        print(f"{a.out}: {len(scenes)} picture{'s' if len(scenes) != 1 else ''}, {size / 1024:.1f} KB in four files")
+        size = write_next(Path(a.out), a.home, a.kicker or a.home, scenes, a.again, style, a.twin)
+        print(f"{a.out}: {len(scenes)} picture{'s' if len(scenes) != 1 else ''}, {size / 1024:.1f} KB in {4 + len(a.twin)} files")
         return 0
     frag = fragment(a.home, scenes, a.again, a.kicker or a.home)
     if a.fragment:
