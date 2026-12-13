@@ -39,6 +39,11 @@
     tour: "Hacer el recorrido",
     saved: "Se guarda solo en este navegador.",
     notSaved: "Solo para esta visita: se ha pedido a este sitio que no recuerde.",
+    // v1.7
+    welcome: "Bienvenida",
+    welcomeNote: "Elige de nuevo cómo llegas",
+    welcomeAgain: "Elige cómo llegas",
+    welcomeAgainNote: "La luz, el movimiento y el contraste se pueden elegir de nuevo cuando quieras: Bienvenida, al pie de cada página y en la tarjeta de la galleta, vuelve a abrir esta elección.",
     light: "Luz",
     motion: "Movimiento",
     contrast: "Contraste",

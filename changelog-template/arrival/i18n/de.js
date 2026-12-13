@@ -39,6 +39,11 @@
     tour: "Rundgang starten",
     saved: "Nur in diesem Browser gespeichert.",
     notSaved: "Nur für diesen Besuch: Diese Seite wurde gebeten, sich nichts zu merken.",
+    // v1.7
+    welcome: "Willkommen",
+    welcomeNote: "Noch einmal wählen, wie du ankommst",
+    welcomeAgain: "Wähle, wie du ankommst",
+    welcomeAgainNote: "Licht, Bewegung und Kontrast lassen sich jederzeit neu wählen: Willkommen, unten auf jeder Seite und in der Karte des Kekses, öffnet diese Wahl wieder.",
     light: "Licht",
     motion: "Bewegung",
     contrast: "Kontrast",

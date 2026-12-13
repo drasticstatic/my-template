@@ -13,7 +13,7 @@
 - Octagon Religious Research Group
 - Psanctuary and Psanctuary Church
 
-**Kit version:** 1.6.0.
+**Kit version:** 1.7.0.
 
 ---
 
@@ -30,7 +30,7 @@
 | 🌠 | **A star chart** of every site in the family, and designed **social cards** for each entry | `arrival/astro/`, `arrival/og/` |
 | 💛 | **Give, gently:** crypto giving through Reown with a QR for phones, receipts and tax notes, and a pledge of support. Nothing appears until an org has real addresses | `arrival/give/`, `arrival/pledge/` |
 | 🦶 | **One footer everywhere**, with Donate and the welcome guide always present | `arrival/arrival.css` |
-| 🍪 | **What the site remembers:** the small cookie at the bottom left of every page of your site opens a card that lists everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site built this way stores nothing. From kit 1.6 the kit obeys that answer, and each site's welcome opens on its own first visit | [`patterns/the-cookie/`](../patterns/the-cookie/README.md), `arrival/arrival.js` |
+| 🍪 | **What the site remembers:** the small cookie at the bottom left of every page of your site opens a card that lists everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site built this way stores nothing. From kit 1.6 the kit obeys that answer, and each site's welcome opens on its own first visit. From 1.7, **Welcome** in every footer, Menu and welcome guide opens "Choose how you arrive" again | [`patterns/the-cookie/`](../patterns/the-cookie/README.md), `arrival/arrival.js` |
 
 ## 🚀 Adopt it in five steps
 
@@ -156,6 +156,27 @@ own small pattern ([`patterns/the-cookie/`](../patterns/the-cookie/README.md)); 
 - **The site's own list** names the kit's items: `<storage.key>`, `<storage.key>:visits`, and
   `<storage.key>:langnote:*` where there is more than one language. `check-remembers.py` reads the key
   from `org.js` and fails if one is missing or the kit is older than 1.6.0.
+
+## 🚪 Welcome, always (kit 1.7)
+
+**TL;DR:** "Choose how you arrive" opens again at any time, without a private window: **Welcome** in the footer, the
+More dropdown and the Menu, a link in the drawer, a button in the welcome guide's first step, and the Welcome button in
+the cookie's card. And every visitor meets each welcome once more, once, after 1.7 goes live.
+
+1. **Once more for all.** The kit keeps a round beside the welcomes seen (`ROUND` in `arrival.js`, now 2). A visitor
+   from an older round has seen no welcome yet, so each site's welcome opens once more, then is remembered as before.
+   Their light, motion and language stay as they chose them. Raise `ROUND` to do it again.
+2. **Welcome, everywhere the kit draws a footer or a menu:** an essential beside Donate and the welcome guide
+   (`ARRIVAL.essentials.welcome`, `false` opts out; `splash: false` leaves it out too). A site's own dock or foot strip
+   adds one link: `<a href="#arrive" data-arrival-open="splash">Welcome</a>`. `#arrive` in an address opens it too.
+3. **The guide leads back.** The welcome guide's first step ends with a *Choose how you arrive* button and one line
+   saying where Welcome is.
+4. **The fine print is true after "no".** The drawer's and the splash's fine print say *For this visit only* while the
+   site keeps nothing, and change the moment the cookie's answer changes.
+
+- **Nothing new to configure.** Copy `arrival.js`, `arrival.css` and the four `i18n/*.js` packs (four new words each)
+  unchanged. Every page that loads the kit from the portal by full URL gets 1.7 the moment the portal does.
+- `check-remembers.py` fails a site whose kit is older than 1.7.0.
 
 ## 🐇 Down the rabbit hole
 
