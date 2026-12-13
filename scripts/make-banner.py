@@ -1279,12 +1279,26 @@ def again(svg, every, rewind=.8):
 
     def block(m):
         return re.sub(r"(animation:\s*)([^;}]+)", rule, m.group(0))
-    out = re.sub(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}", block, svg)
+    nopref = r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}"
+    reduce = r"(@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\})"
+    if re.search(nopref, svg):
+        out = re.sub(nopref, block, svg)
+    elif re.search(r"prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[^{}]*\{[^{}]*animation\s*:\s*none\s*!\s*important", svg):
+        # a banner drawn by hand may instead stop every animation in a reduce block: then every other one may repeat
+        def style(m):
+            parts = re.split(reduce, m.group(2))
+            return m.group(1) + "".join(x if re.match(reduce, x) else re.sub(r"(animation:\s*)([^;}]+)", rule, x) for x in parts) + "</style>"
+        out = re.sub(r"(<style[^>]*>)(.*?)</style>", style, svg, flags=re.S)
+    else:
+        sys.exit("make-banner: no reduced-motion block to keep the repeat inside, so it is not added")
     if not made:
         sys.exit("make-banner: nothing here finishes, so there is nothing to play again (every motion already loops)")
     out = out.replace("</style>", "\n    " + "\n    ".join(made.values()) + "\n  </style>", 1)
-    return out.replace(" With reduced motion, the finished picture shows at once.",
-                       f" It plays again by itself {every_words(every)}. With reduced motion, the finished picture shows at once and nothing repeats.", 1)
+    said = f" It plays again by itself {every_words(every)}."
+    if " With reduced motion, the finished picture shows at once." in out:
+        return out.replace(" With reduced motion, the finished picture shows at once.",
+                           f"{said} With reduced motion, the finished picture shows at once and nothing repeats.", 1)
+    return out.replace("</desc>", f"{said}</desc>", 1)
 
 
 # ---------------------------------------------------------------- checks
@@ -1469,8 +1483,10 @@ def main():
     if a.source:
         if a.again is None:
             ap.error("--from goes with --again")
-        svg = again(Path(a.source).read_text(encoding="utf-8"), a.again)
+        before = Path(a.source).read_text(encoding="utf-8")
+        svg = again(before, a.again)
         bad, warn = lint_svg(svg)
+        warn = [w for w in warn if w not in lint_svg(before)[1] and "KB" not in w or ("KB" in w and len(before.encode()) <= 64 * 1024)]
         if bad or warn:
             sys.exit(f"make-banner: the banner that plays again fails its own check: {bad + warn}")
         if a.out:

@@ -38,8 +38,9 @@ def esc(text):
     return html.escape(text, quote=False).replace('"', "&quot;")
 
 
-def data_uri(svg):
-    return "data:image/svg+xml," + quote(svg.strip(), safe=" /=:;,'()!*-._~")
+def data_uri(svg, srcset=False):
+    """A picture as an address. In a srcset a space or a comma would end the address, so there they are encoded too."""
+    return "data:image/svg+xml," + quote(svg.strip(), safe="/=:;'()!*-._~" + ("" if srcset else " ,"))
 
 
 def local(src, profile):
@@ -122,7 +123,7 @@ STYLE = """.replay{--bg:#%(light_bg)s;--ink:#%(light_ink)s;--soft:#%(light_soft)
 .replay .replay-lede{margin:0 0 1rem;max-width:46rem;line-height:1.55}
 .replay .replay-calm{margin:0 0 1rem;padding:.6rem .8rem;border-left:4px solid var(--btn);background:var(--card);color:var(--ink);border-radius:6px;max-width:46rem;line-height:1.5}
 .replay .replay-scene{margin:0 0 1.6rem;padding:0;background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
-.replay .replay-scene img{display:block;width:100%%;height:auto;aspect-ratio:1200/260}
+.replay .replay-scene img{display:block;width:100%%;height:auto}
 .replay figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 1rem .9rem;line-height:1.45}
 .replay .replay-words{flex:1 1 20rem;min-width:0}
 .replay .replay-name{display:block;font-weight:700}
@@ -157,24 +158,31 @@ SCRIPT = """(function(){
 
 
 def fragment(home, scenes, every, kicker):
-    again = (f", and again by itself {mb.every_words(every)}" if every else "")
     figs = []
     for i, s in enumerate(scenes, 1):
-        light = data_uri(s["light"].read_text(encoding="utf-8"))
-        source = f'<source media="(prefers-color-scheme: dark)" srcset="{data_uri(s["dark"].read_text(encoding="utf-8"))}">' if s.get("dark") else ""
+        text = s["light"].read_text(encoding="utf-8")
+        light = data_uri(text)
+        box = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
+        w, h = (round(float(box.group(1))), round(float(box.group(2)))) if box else (1200, 260)  # each picture keeps its own shape
+        if "-again-" in text:
+            how = f"on GitHub it plays once, then again by itself {mb.every_words(every)}" if every else "on GitHub it plays once"
+        elif re.search(r"animation:[^;}]*infinite", text) and not re.search(r"animation:(?![^;}]*infinite)[^;}]*\b(both|forwards)\b", text):
+            how = "on GitHub it moves without end"
+        else:
+            how = "on GitHub it plays once"
+        source = f'<source media="(prefers-color-scheme: dark)" srcset="{data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True)}">' if s.get("dark") else ""
         figs.append(f'''<figure class="replay-scene" id="scene-{i}">
-  <picture>{source}<img src="{light}" alt="{esc(s["alt"])}" width="1200" height="260" decoding="async"></picture>
+  <picture>{source}<img src="{light}" alt="{esc(s["alt"])}" width="{w}" height="{h}" decoding="async"></picture>
   <figcaption>
-    <span class="replay-words"><span class="replay-name" id="scene-{i}-name">{esc(s["name"])}</span><span class="replay-alt">{esc(s["where"])}</span></span>
+    <span class="replay-words"><span class="replay-name" id="scene-{i}-name">{esc(s["name"])}</span><span class="replay-alt">{esc(s["where"])} · {how}</span></span>
     <button type="button" class="replay-btn" data-again aria-describedby="scene-{i}-name" hidden>Play it again</button>
     <span class="replay-say" role="status" aria-live="polite"></span>
   </figcaption>
 </figure>''')
-    many = "Each picture" if len(scenes) > 1 else "The picture"
     return f'''<section class="replay" aria-labelledby="replay-h">
 <p class="replay-kicker">{esc(kicker)}</p>
 <h1 id="replay-h">Play it again</h1>
-<p class="replay-lede">The {"pictures" if len(scenes) > 1 else "picture"} on {esc(home)}'s page on GitHub. {many} plays once when that page opens{again}. Here, a button plays it from the start whenever you like.</p>
+<p class="replay-lede">The {"pictures" if len(scenes) > 1 else "picture"} on the GitHub page of {esc(home)}, {"each with a button" if len(scenes) > 1 else "with a button"} that plays it from the start whenever you like.</p>
 <p class="replay-calm" data-calm hidden>Your device asks for less motion, so every picture here shows finished and holds still, as it does on GitHub. That is on purpose: the buttons say so instead of playing.</p>
 {chr(10).join(figs)}
 <noscript><p class="replay-note">The buttons need the page's small script. Without it, reloading the page plays every picture again.</p></noscript>
