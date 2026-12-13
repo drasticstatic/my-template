@@ -162,7 +162,8 @@
  *                         out), from the drawer, from a button in the welcome guide's first step, from
  *                         any [data-arrival-open="splash"] (or "arrive") element, from #arrive in the
  *                         address, and from Arrival.open("splash"). The cookie's card (my-template
- *                         patterns/the-cookie, 1.1) has a Welcome button that calls it.
+ *                         patterns/the-cookie, 1.1) has a Welcome button that calls it. A site's own
+ *                         markup can carry a kit word in the visitor's language: <span data-arr-word="welcome">.
  *   The drawer's fine print says "For this visit only" after "no", as the splash's does.
  */
 (function () {
@@ -1141,6 +1142,11 @@
     };
     all("[data-arr-swatch]", function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-arr-swatch") === state.light));
+    });
+    // v1.7: a word of the kit's on the site's own markup (a dock's Welcome), in the visitor's language.
+    all("[data-arr-word]", function (e) {
+      var t = W[e.getAttribute("data-arr-word")];
+      if (typeof t === "string" && e.textContent !== t) e.textContent = t;
     });
     all("input[data-arr-light]", function (i) {
       i.checked = i.value === state.light;
