@@ -20,7 +20,7 @@
 //      repositories carry rewritten copies of the same commits: same author date, same subject).
 //   4. Filters noise in both lanes: merges, CI mirror/sync commits, bot authors, dependency bumps and
 //      revert pairs. Every filtered commit is counted, so the page can say what it left out.
-//   5. Reads each subject's priority tag ([P1]/[P2]/[P3], or 🚨 🔥 ⚡ 🍃 first) and sorts it into a kind
+//   5. Reads each subject's priority tag ([P0] to [P4], or 🚨 🔥 ⚡ 🍃 first) and sorts it into a kind
 //      (conventional prefix, else a small keyword rubric). Public subjects become a plain summary
 //      (scrubbed of secret-shaped text). A private subject is classified and then DISCARDED: the item
 //      carries only a shape of blocks, so no page, JSON, image or snapshot can ever contain it.
@@ -55,18 +55,19 @@ export const DEFAULT_KINDS = [
 ];
 export const DEFAULT_KIND = { id: "update", name: "Updates", icon: "arrows-clockwise" };
 
-// Priority, from an optional subject prefix: [P1] / [P2] / [P3] (the changelog frontmatter's
-// P1-high / P2-medium / P3-low) or a gitmoji (🚨 critical, 🔥 high, ⚡ medium, 🍃 low). The tag is
-// stripped from the summary; an untagged commit has no priority and gets no badge.
+// Priority, from an optional subject prefix: [P0] to [P4] (the changelog frontmatter's P0-critical, P1-high,
+// P2-medium, P3-low, P4-normal: red, yellow, green, blue, violet) or a gitmoji (🚨 critical, 🔥 high, ⚡ medium,
+// 🍃 low). The tag is stripped from the summary; an untagged commit has no priority and gets no badge.
 export const PRIORITIES = {
   critical: { id: "critical", name: "Critical", icon: "warning-octagon" },
   high: { id: "high", name: "High", icon: "flame" },
   medium: { id: "medium", name: "Medium", icon: "lightning" },
   low: { id: "low", name: "Low", icon: "leaf" },
+  normal: { id: "normal", name: "Normal", icon: "minus-circle" },
 };
-const P_LEVEL = { 1: "high", 2: "medium", 3: "low" };
+const P_LEVEL = { 0: "critical", 1: "high", 2: "medium", 3: "low", 4: "normal" };
 const P_MARKS = [
-  [/^\[\s*p([123])(?:\s*[-:]\s*(?:high|medium|low))?\s*\]\s*/i, (m) => P_LEVEL[m[1]]],
+  [/^\[\s*p([0-4])(?:\s*[-:]\s*(?:critical|high|medium|low|normal))?\s*\]\s*/i, (m) => P_LEVEL[m[1]]],
   [/^(?:\u{1F6A8}|:rotating_light:)️?\s*/u, () => "critical"],
   [/^(?:\u{1F525}|:fire:)️?\s*/u, () => "high"],
   [/^(?:⚡|:zap:)️?\s*/u, () => "medium"],
