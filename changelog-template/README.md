@@ -13,7 +13,7 @@
 - Octagon Religious Research Group
 - Psanctuary and Psanctuary Church
 
-**Kit version:** 1.7.0.
+**Kit version:** 1.7.1.
 
 ---
 
@@ -170,7 +170,7 @@ the cookie's card. And every visitor meets each welcome once more, once, after 1
    (`ARRIVAL.essentials.welcome`, `false` opts out; `splash: false` leaves it out too). A site's own dock or foot strip
    adds one link: `<a href="#arrive" data-arrival-open="splash">Welcome</a>`. `#arrive` in an address opens it too.
 3. **The guide leads back.** The welcome guide's first step ends with a *Choose how you arrive* button and one line
-   saying where Welcome is.
+   saying where Welcome is; from 1.7.1 its last step does too, so a reader who finishes the tour meets it again.
 4. **The fine print is true after "no".** The drawer's and the splash's fine print say *For this visit only* while the
    site keeps nothing, and change the moment the cookie's answer changes.
 
