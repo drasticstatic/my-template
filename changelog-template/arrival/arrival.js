@@ -165,12 +165,14 @@
  *                         patterns/the-cookie, 1.1) has a Welcome button that calls it. A site's own
  *                         markup can carry a kit word in the visitor's language: <span data-arr-word="welcome">.
  *   The drawer's fine print says "For this visit only" after "no", as the splash's does.
+ *   v1.7.1 (2026-12-14): the welcome guide's last page offers "Choose how you arrive" too, beside the line
+ *   saying where Welcome is, so a reader who finishes the tour meets it again.
  */
 (function () {
   "use strict";
   if (window.Arrival) return;
 
-  var VERSION = "1.7.0";
+  var VERSION = "1.7.1";
   // v1.7: the welcome round. A visitor whose stored round is older has seen no welcome yet, so each site's
   // welcome opens once more, then is remembered as before. Raise it to show every welcome once more again.
   var ROUND = 2;
@@ -1464,6 +1466,13 @@
     if (!href) return "";
     return '<a class="arr-btn arr-shape ' + (cls || "arr-btn-quiet") + '" href="' + esc(href) + '">' + (ic ? icon(ic) : "") + esc(label) + "</a>";
   }
+  // v1.7: the way back to "Choose how you arrive", on the guide's first page and (v1.7.1) its last.
+  function againRow() {
+    return C.splash !== false
+      ? '<p class="arr-again"><button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arrival-open="splash">' + icon("hand-waving") + esc(W.welcomeAgain) + "</button> " +
+          '<span class="arr-fine">' + esc(W.welcomeAgainNote) + "</span></p>"
+      : "";
+  }
   function placeholder(text) {
     return '<p class="arr-placeholder arr-shape">' + icon("note-pencil") + "<span><strong>" + esc(W.placeholderTag) + "</strong> " + text + "</span></p>";
   }
@@ -1489,10 +1498,7 @@
             (org.welcomeNote ? '<blockquote class="arr-quote">' + org.welcomeNote + "</blockquote>" : org.welcomePlaceholder ? placeholder(org.welcomePlaceholder) : "") +
             para((G.welcome || {}).more) +
             // v1.7: every welcome guide has a way back to "Choose how you arrive".
-            (C.splash !== false
-              ? '<p class="arr-again"><button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arrival-open="splash">' + icon("hand-waving") + esc(W.welcomeAgain) + "</button> " +
-                '<span class="arr-fine">' + esc(W.welcomeAgainNote) + "</span></p>"
-              : "")
+            againRow()
           );
         },
       },
@@ -1630,7 +1636,14 @@
           html: typeof o.html === "function" ? o.html : o.html ? function () { return o.html; } : d.html,
         };
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(function (st, i, all) {
+        // v1.7.1: the guide's last page offers "Choose how you arrive" too, where a reader who took the whole
+        // tour ends up (the first page already has it).
+        if (i !== all.length - 1 || st.id === "welcome") return st;
+        var inner = st.html;
+        return { id: st.id, icon: st.icon, title: st.title, html: function () { return inner() + againRow(); } };
+      });
   }
 
   function glyph(n, cur, size) {
