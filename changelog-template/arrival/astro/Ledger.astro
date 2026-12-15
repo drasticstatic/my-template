@@ -462,32 +462,44 @@ const left = [
     color: var(--muted);
   }
   .lg-prio {
-    --p: #8a8f98;
+    --p: #7b3fd0;
+    --p-ink: #ffffff;
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
     margin-right: 0.45rem;
     padding: 0.05rem 0.4rem;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--p) 16%, transparent);
-    color: color-mix(in srgb, var(--p) 72%, var(--foreground));
+    background: var(--p);
+    color: var(--p-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 35%, transparent);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     white-space: nowrap;
     vertical-align: 0.08em;
   }
+  /* The five priorities: red, yellow, green, blue, violet, the same chips as the changelog's. Each carries its
+     own text colour (4.5:1 or better), so it reads the same in every scheme. */
   .lg-prio[data-p="critical"] {
-    --p: #e5484d;
+    --p: #c62a1f;
+    --p-ink: #ffffff;
   }
   .lg-prio[data-p="high"] {
-    --p: #f07a2c;
+    --p: #f2c230;
+    --p-ink: #1a1405;
   }
   .lg-prio[data-p="medium"] {
-    --p: #d5a021;
+    --p: #1f7a45;
+    --p-ink: #ffffff;
   }
   .lg-prio[data-p="low"] {
-    --p: #46a758;
+    --p: #2159c9;
+    --p-ink: #ffffff;
+  }
+  .lg-prio[data-p="normal"] {
+    --p: #7b3fd0;
+    --p-ink: #ffffff;
   }
   .lg-who {
     color: inherit;
