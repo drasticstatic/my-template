@@ -5,6 +5,8 @@
                                    [--kicker "WHOSE IT IS"] [--count N] [--seed TEXT] [--out assets/banner.svg]
     python3 scripts/make-banner.py --palette 134e4a,0f766e,0d9488,ccfbf1 ...   # your own four shades, instead of --family
     python3 scripts/make-banner.py --style seed --title NAME --subtitle ...     # a house style: waves or seed (brass unless told)
+    python3 scripts/make-banner.py --again 180 ...                             # the opening plays again by itself every 3 minutes
+    python3 scripts/make-banner.py --again 180 --from banner.svg --out b.svg   # make a banner this script drew play again
     python3 scripts/make-banner.py --list                                      # families, styles and motifs
     python3 scripts/make-banner.py --check assets/banner.svg ...               # does a banner meet the standard?
     python3 scripts/make-banner.py --check-readme README.md ...                # does a README meet the standard?
@@ -32,6 +34,9 @@ What the fleet's hand-drawn banners taught, kept here so nobody relearns it:
   * The words hold still. Only the picture moves.
   * Cost: no filters and no blur; an intro that finishes, then at most two quiet loops at 12 frames a second (steps()).
     An SVG in an <img> repaints on the main thread, and a banner should not warm anyone's laptop.
+  * Playing again (--again): a README allows no script and no button, so the opening repeats by CSS alone, every few
+    minutes with a long, still rest between, each mark winding back just before its turn. It lives inside the same
+    reduced-motion block, so a reader who asked for less sees the finished picture and nothing repeats.
   * System fonts only: an SVG in an <img> cannot load anything, so no font files, no images, no links, no script.
     That is also why a banner from this script passes the public-lane tripwire.
 """
@@ -797,8 +802,10 @@ def m_sheet(t, rng, n):
 def m_road(t, rng, n):
     """A road at night: a lamp for each thing counted comes on, near to far; the faint stars come out along the Milky Way, which
     meets the road where it ends; then first light at the horizon. The seven bright stars are placed as the Southern Cross and its
-    Pointers, from approximate positions: a southern sky. A banner for a northern road would want other stars."""
-    n = n or 7
+    Pointers, from approximate positions: a southern sky. A banner for a northern road would want other stars.
+    The lamps stop at twelve however many things are counted: past twelve the far ones would be specks on the horizon,
+    and the sentence says how many are drawn."""
+    n = min(n or 7, 12)
     lamp, star = getattr(t, "light", None) or t.hi, t.title
     hz, foot = 166.0, 252.0
     vx = 748 + rng.random() * 24
@@ -925,8 +932,9 @@ def m_prism(t, rng, n):
 
 
 def m_lawn(t, rng, n):
-    """A lawn mown in stripes, a stripe for each thing counted, back and forth, below a mulch bed, its shrubs and a hedge.
-    Mown away from the eye, grass looks light; mown toward it, dark: so the passes alternate as a real lawn does."""
+    """A working day on a lawn: the sun comes up over the hedge, and a mower cuts a stripe for each thing counted, back and
+    forth, then parks where it finished. Mown away from the eye, grass looks light; mown toward it, dark: so the passes
+    alternate as a real lawn does. Below the hedge lie a mulch bed and its shrubs; a breeze moves the tufts at the edging."""
     n = n or 7
     near, far, bed = 247.0, 98.0, 86.0  # the lawn runs from the rail up to the edging; the mulch bed lies beyond it
     nx0, nx1, fx0, fx1 = 662.0, 1206.0, 742.0, 1150.0
@@ -942,43 +950,84 @@ def m_lawn(t, rng, n):
     light, dark = mix(t.line, t.tint, .2), mix(t.mid, t.line, .3)
     unmown, blade = mix(t.mid, t.ground_a, .55), mix(t.line, t.ground_a, .4)
     soil, leaf = mix("4a2e17", t.ground_a, .2), mix(t.deep, t.ground_a, .25)
+    sun, sky = mix(t.tint, "fde68a", .55), mix(t.line, t.ground_a, .4)
     ticks = ""
     for _ in range(80):  # blades on the unmown lawn, seen only before the mower reaches them
         u, d = rng.random(), rng.random() * .97
         x, y = at(u, d)
         h = 2 + (1 - d) * 4.5
         ticks += f"M{x:.1f} {y:.1f}l{(rng.random() - .5) * 2.4:.1f} {-h:.1f}"
-    per = 3.6 / n  # the whole lawn is mown in about three and a half seconds, whatever the count
+    per = min(.62, 6.2 / n)  # a pass for each stripe; the whole lawn takes about six seconds, whatever the count
+    t0, cut = 1.0, per * .92  # the first pass starts once the sun is up; the rest of each pass is the turn at the end
     deep = near - far + 4
-    out = [scene_style([f".away {{ animation: away {per * .96:.2f}s linear both; }}",
-                        f".back {{ animation: back {per * .96:.2f}s linear both; }}",
-                        ".sheen { animation: sheen 10s steps(30) 6s infinite; }",
-                        ".sway { animation: sway 4s steps(16) 5.5s infinite; }"],
+    whole = t0 + n * per
+
+    def mower_at(i, p):
+        """Where the mower is, how big it looks and which way it faces, a fraction p of the way along pass i."""
+        away = i % 2 == 0
+        d = min(max((p if away else 1 - p) * 1.02 - .01, 0), 1)  # the deck rides the cut's leading edge
+        x, y = at((i + .5) / n, d)
+        s = 1.6 * (1 - .4 * d)  # the mower is drawn small and set at this size, smaller the further it goes
+        return x, y, s, 0 if away else 180
+
+    def place(x, y, s, r, css=True):
+        if css:
+            return f"transform: translate({x:.1f}px, {y:.1f}px) scale({s:.3f}, {s * .72:.3f}) rotate({r}deg)"
+        return f"translate({x:.1f} {y:.1f}) scale({s:.3f} {s * .72:.3f}) rotate({r})"
+    parked = mower_at(n - 1, 1)
+    first = mower_at(0, 0)
+
+    def pc(sec):
+        return f"{sec / whole * 100:.2f}%"
+    route = [f"0% {{ {place(*parked)}; opacity: 0 }}", f"{pc(max(t0 - .6, .05))} {{ {place(*first)}; opacity: 0 }}",
+             f"{pc(t0 - .15)} {{ {place(*first)}; opacity: 1 }}"]
+    for i in range(n):
+        a = t0 + i * per
+        route += [f"{pc(a)} {{ {place(*mower_at(i, 0))} }}", f"{pc(a + cut)} {{ {place(*mower_at(i, 1))} }}"]
+    route.append(f"100% {{ {place(*parked)}; opacity: 1 }}")
+    out = [scene_style([f".away {{ animation: away {cut:.2f}s linear both; }}",
+                        f".back {{ animation: back {cut:.2f}s linear both; }}",
+                        f".mow {{ animation: mow {whole:.2f}s linear both; }}",
+                        f".spray {{ animation: spray {whole:.2f}s linear both; }}",
+                        ".morning { animation: arrive 2.4s ease-out .1s both; }",
+                        ".rise { animation: rise 2.2s cubic-bezier(.2,.7,.3,1) .1s both; }",
+                        f".sheen {{ animation: sheen 10s steps(30) {whole + .8:.1f}s infinite; }}",
+                        f".sway {{ animation: sway 4s steps(16) {whole + .4:.1f}s infinite; }}"],
                        [f"@keyframes away {{ from {{ transform: translateY({deep:.0f}px) }} to {{ transform: none }} }}",
                         f"@keyframes back {{ from {{ transform: translateY({-deep:.0f}px) }} to {{ transform: none }} }}",
+                        "@keyframes mow { " + " ".join(route) + " }",
+                        f"@keyframes spray {{ 0%, {pc(t0 - .15)} {{ opacity: 0 }} {pc(t0)} {{ opacity: 1 }} {pc(t0 + (n - 1) * per + cut - .1)} {{ opacity: 1 }} 100% {{ opacity: 0 }} }}",
+                        "@keyframes rise { from { transform: translateY(46px); opacity: .3 } to { transform: none; opacity: 1 } }",
                         "@keyframes sheen { 0%, 100% { opacity: 0 } 50% { opacity: .18 } }",
                         "@keyframes sway { 0%, 100% { transform: none } 50% { transform: skewX(-8deg) } }",
-                        ".sheen { opacity: 0 }"]),
+                        ".sheen, .spray { opacity: 0 }"]),
            f'<defs><linearGradient id="haze" gradientUnits="userSpaceOnUse" x1="0" y1="{near}" x2="0" y2="{far}">'
-           f'<stop offset="0" stop-color="#{t.ground_b}" stop-opacity="0"/><stop offset="1" stop-color="#{t.ground_b}" stop-opacity=".42"/></linearGradient></defs>',
-           f'<path d="{quad(0, 1)}" fill="{unmown}"/>',
-           f'<path d="{ticks}" stroke="{blade}" stroke-width="1.2" stroke-linecap="round"/>']
+           f'<stop offset="0" stop-color="#{t.ground_b}" stop-opacity="0"/><stop offset="1" stop-color="#{t.ground_b}" stop-opacity=".42"/></linearGradient>'
+           f'<radialGradient id="sky"><stop offset="0" stop-color="#{sky}" stop-opacity=".85"/><stop offset=".55" stop-color="#{sky}" stop-opacity=".35"/>'
+           f'<stop offset="1" stop-color="#{sky}" stop-opacity="0"/></radialGradient>'
+           f'<radialGradient id="sunglow"><stop offset="0" stop-color="#{sun}" stop-opacity=".6"/><stop offset="1" stop-color="#{sun}" stop-opacity="0"/></radialGradient></defs>']
+    # morning: the sky over the hedge warms and the sun comes up behind it, before the first pass
+    (ex0, ey), (ex1, _) = at(0, 1), at(1, 1)
+    sx = ex1 - 34 - rng.random() * 40
+    out.append(f'<ellipse class="morning" cx="{sx - 60:.1f}" cy="{bed - 20:.0f}" rx="360" ry="78" fill="url(#sky)"/>')
+    out.append(f'<g class="rise"><circle cx="{sx:.1f}" cy="36" r="48" fill="url(#sunglow)"/><circle cx="{sx:.1f}" cy="36" r="13" fill="{sun}"/></g>')
+    out.append(f'<path d="{quad(0, 1)}" fill="{unmown}"/>')
+    out.append(f'<path d="{ticks}" stroke="{blade}" stroke-width="1.2" stroke-linecap="round"/>')
     sheen, clips = [], []
     for i in range(n):
         u0, u1 = i / n, min((i + 1) / n + .002, 1)
         away = i % 2 == 0  # the first pass goes away from the eye, the next comes back toward it
-        # each stripe is its own shape, and the mown grass slides into it from where the mower starts the pass
+        # each stripe is its own shape, and the mown grass slides into it behind the mower
         clips.append(f'<clipPath id="mow{i}"><path d="{quad(u0, u1)}"/></clipPath>')
         bx0, bx1 = min(at(u0, 0)[0], at(u0, 1)[0]), max(at(u1, 0)[0], at(u1, 1)[0])
-        out.append(f'<g clip-path="url(#mow{i})"><rect class="{"away" if away else "back"}"{delay(.5 + i * per)} x="{bx0 - 1:.1f}" y="{far - 2:.1f}" '
+        out.append(f'<g clip-path="url(#mow{i})"><rect class="{"away" if away else "back"}"{delay(t0 + i * per)} x="{bx0 - 1:.1f}" y="{far - 2:.1f}" '
                    f'width="{bx1 - bx0 + 2:.1f}" height="{deep:.0f}" fill="{light if away else dark}"/></g>')
         if away:
             sheen.append(quad(u0, u1))
     out[1] = out[1].replace("</defs>", "".join(clips) + "</defs>")  # the stripes' clips join the defs at the top
     out.append(f'<path class="sheen" d="{"".join(sheen)}" fill="{t.tint}"/>')
     out.append(f'<path d="{quad(0, 1)}" fill="url(#haze)"/>')
-    # the edging, the mulch bed and its shrubs, and the hedge behind
-    (ex0, ey), (ex1, _) = at(0, 1), at(1, 1)
+    # the hedge, the mulch bed and its shrubs, and the edging
     hedge = ""
     x = ex0 - 46
     while x < W + 20:
@@ -1003,8 +1052,18 @@ def m_lawn(t, rng, n):
         tx = ex0 + 8 + k * (ex1 - ex0 - 16) / 9 + (rng.random() - .5) * 10
         tufts += f'<g transform="translate({tx:.1f} {ey + 1:.1f})"><path class="sway" d="M-3 0l-1.6 -6M0 0l.4 -8M3 0l2 -6"/></g>'
     out.append(f'<g fill="none" stroke="{t.line}" stroke-width="1.3" stroke-linecap="round">{tufts}</g>')
-    return out, (f"a lawn mown in {n} stripes, one by one, back and forth, so they lie light and dark in turn, "
-                 "below a mulch bed, its shrubs and a hedge")
+    # the mower, seen from above and behind: a deck, four wheels, the handle toward the one pushing it, and clippings
+    # thrown from its side while it cuts. Facing away it is drawn as is; coming back it is turned round.
+    deck, ink = t.title, t.ground_b
+    out.append(f'<g class="mow" transform="{place(*parked, css=False)}">'
+               f'<g class="spray" fill="{light}"><circle cx="17" cy="-3" r="1.6"/><circle cx="22" cy="0" r="1.3"/><circle cx="19" cy="4" r="1.2"/><circle cx="25" cy="-5" r="1"/></g>'
+               f'<g fill="{ink}"><rect x="-13" y="-11" width="4" height="7" rx="1.5"/><rect x="9" y="-11" width="4" height="7" rx="1.5"/>'
+               f'<rect x="-13" y="3" width="4" height="7" rx="1.5"/><rect x="9" y="3" width="4" height="7" rx="1.5"/></g>'
+               f'<rect x="-11" y="-12" width="22" height="20" rx="6" fill="{deck}" stroke="{ink}" stroke-width="1.5"/>'
+               f'<circle cx="0" cy="-2" r="4.2" fill="{t.mid}" stroke="{ink}" stroke-width="1.2"/>'
+               f'<path d="M-7 7L-8 22M7 7L8 22M-9.5 22H9.5" fill="none" stroke="{deck}" stroke-width="2.4" stroke-linecap="round"/></g>')
+    return out, (f"a working day: the sun comes up over a hedge, and a mower cuts the lawn in {n} stripes, one by one, back and "
+                 "forth, so they lie light and dark in turn, below a mulch bed and its shrubs, then parks where it finished")
 
 
 def m_rosette(t, rng, n):
@@ -1021,6 +1080,7 @@ def m_rosette(t, rng, n):
         bx, by = x - r * math.cos(math.radians(a)), y - r * math.sin(math.radians(a))
         return f"M{ax:.1f} {ay:.1f}A{r:.0f} {r:.0f} 0 0 1 {bx:.1f} {by:.1f}A{r:.0f} {r:.0f} 0 0 1 {ax:.1f} {ay:.1f}"
     out = [scene_style([".pass { stroke-dasharray: 100; animation: draw .7s linear both; }",
+                        ".first { stroke-dasharray: 100; animation: draw 1.4s cubic-bezier(.45,0,.55,1) .3s both; }",
                         ".turn { animation: turn 1.4s cubic-bezier(.45,0,.55,1) .3s both; }",
                         ".walk { animation: walk " + f"{n * 1.1:.1f}s steps({n}) 6s infinite; }}"],
                        ["@keyframes turn { from { transform: rotate(-360deg) } to { transform: none } }",
@@ -1044,8 +1104,7 @@ def m_rosette(t, rng, n):
     out.append(f'<g fill="{t.line}" fill-opacity="{min(.13, 1.56 / n):.3f}">{"".join(lenses)}</g>')  # many petals overlap, so each is fainter
     out.append(f'<g fill="none" stroke="{t.hi}" stroke-width="1.5" opacity=".9">{"".join(rings)}</g>')
     out.append(f'<g fill="{t.hi}">{"".join(pins)}</g>')
-    out.append(f'<path class="pass" pathLength="100" d="{circle_from(cx, cy, rest)}" fill="none" stroke="{pencil}" stroke-width="2"'
-               f' style="animation-delay:.3s;animation-duration:1.4s;animation-timing-function:cubic-bezier(.45,0,.55,1)"/>')
+    out.append(f'<path class="first" pathLength="100" d="{circle_from(cx, cy, rest)}" fill="none" stroke="{pencil}" stroke-width="2"/>')
     # one circle of the ring, lit, that steps round to the next and the next: each in its turn
     out.append(f'<g transform="translate({cx:.1f} {cy:.1f})"><g class="walk"><circle cx="0" cy="{-r:.0f}" r="{r:.0f}" fill="none" stroke="{t.tint}" stroke-width="2"/></g></g>')
     out.append(f'<circle class="breathe" cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{t.tint}"/>')
@@ -1075,7 +1134,7 @@ MOTIFS = {"path": (m_path, "a road: a sequence of stops, onboarding, a method"),
           "sheet": (m_sheet, "a scene, a photographer who trades: a contact sheet, a frame for each (--count), candles across them, one ringed"),
           "road": (m_road, "a scene, a night road: a lamp for each (--count, coloured by --light) under the Milky Way, then first light"),
           "prism": (m_prism, "a scene, light becoming many: a prism, and a feather of its own colour for each (--count)"),
-          "lawn": (m_lawn, "a scene, a lawn: a stripe mown for each (--count), back and forth, below a mulch bed and a hedge"),
+          "lawn": (m_lawn, "a scene, a working day on a lawn: the sun up over a hedge, a mower cutting a stripe for each (--count), back and forth, then parked"),
           "rosette": (m_rosette, "a scene, a drafting compass: one circle, then a circle for each (--count) around it, and the rosette they make")}
 
 # The scenes: each a small place of its own, never picked from a title, only asked for.
@@ -1150,6 +1209,96 @@ def build(title, subtitle, tone, motif, count=None, seed=None, kicker=None):
   </g>
 </svg>
 """
+
+
+# ---------------------------------------------------------------- playing again
+NUMBERS = ("", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+TIME = r"-?(?:\d+\.?\d*|\.\d+)m?s"
+
+
+def seconds(token):
+    return float(token[:-2]) / 1000 if token.endswith("ms") else float(token[:-1])
+
+
+def every_words(every):
+    m = every / 60
+    if m == int(m) and 1 <= m <= 10:
+        return "every minute" if m == 1 else f"every {NUMBERS[int(m)]} minutes"
+    return f"every {every:g} seconds"
+
+
+def again(svg, every, rewind=.8):
+    """The opening plays again by itself every `every` seconds, by CSS alone (a README allows no script and no button).
+    Each animation that finishes (no `infinite`) becomes a cycle as long as `every`: it plays as before, holds its finished
+    state through a long rest, and in its last moments winds back to where it began, so the next cycle starts it afresh.
+    Every mark keeps its own delay, so the replay runs in the opening's own order, each mark winding back just before its
+    turn. Loops that already run forever are left alone. All of it stays inside the reduced-motion block: a reader who
+    asked for less still sees the finished picture at once, and nothing repeats. An animation that starts without
+    filling backwards (a flash) is not wound back: it simply happens again."""
+    if "-again-" in svg:
+        sys.exit("make-banner: this banner already plays again")
+    if re.search(r"style=\"[^\"]*animation-(?:duration|name|iteration-count)", svg):
+        sys.exit("make-banner: an element sets its own animation duration or name inline, so it cannot be made to play again")
+    frames = {m.group(1): m.group(2) for m in re.finditer(r"@keyframes\s+([\w-]+)\s*\{((?:\s*[^{}]+\{[^{}]*\})*)\s*\}", svg)}
+    made = {}
+
+    def cycle(name, dur, fill):
+        key = f"{name}-again-{round(dur * 1000)}" + ("" if fill == "both" else "-f")
+        if key in made:
+            return key
+        k, steps = dur / every, []
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", frames[name]):
+            for s in sel.split(","):
+                s = s.strip()
+                o = 0.0 if s == "from" else 100.0 if s == "to" else float(s.rstrip("%"))
+                steps.append((o, body.strip()))
+        steps.sort(key=lambda x: x[0])
+        start, end = steps[0][1], steps[-1][1]
+        last = [f"{max(100 - rewind / every * 100, steps[-1][0] * k):.4g}% {{ {end} }}", f"100% {{ {start} }}"] if fill == "both" \
+            else [f"100% {{ {end} }}"]
+        made[key] = (f"@keyframes {key} {{ " + " ".join(f"{o * k:.4g}% {{ {b} }}" for o, b in steps) + " " + " ".join(last) + " }")
+        return key
+
+    def one(spec):
+        toks = re.findall(r"[\w.-]+\([^)]*\)|\S+", spec.strip())
+        times = [x for x in toks if re.fullmatch(TIME, x)]
+        names = [x for x in toks if x in frames]
+        rest = [x for x in toks if x not in times and x not in names]
+        if "infinite" in rest or len(names) != 1 or not times or any(re.fullmatch(r"\d*\.?\d+", x) and float(x) != 1 for x in rest) \
+                or set(rest) & {"reverse", "alternate", "alternate-reverse", "paused"}:
+            return spec  # a loop, or something this script did not write: left as it is
+        fill = next((x for x in rest if x in ("both", "forwards", "backwards", "none")), "none")
+        timing = [x for x in rest if x not in ("both", "forwards", "backwards", "none", "normal", "running", "1")]
+        if fill not in ("both", "forwards"):
+            return spec
+        wait = f" {times[1]}" if len(times) > 1 else ""
+        return f"{cycle(names[0], seconds(times[0]), fill)} {every:g}s {' '.join(timing) or 'ease'}{wait} infinite {fill}"
+
+    def rule(m):
+        return m.group(1) + ", ".join(one(s) for s in re.split(r",(?![^()]*\))", m.group(2)))
+
+    def block(m):
+        return re.sub(r"(animation:\s*)([^;}]+)", rule, m.group(0))
+    nopref = r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}"
+    reduce = r"(@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\})"
+    if re.search(nopref, svg):
+        out = re.sub(nopref, block, svg)
+    elif re.search(r"prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[^{}]*\{[^{}]*animation\s*:\s*none\s*!\s*important", svg):
+        # a banner drawn by hand may instead stop every animation in a reduce block: then every other one may repeat
+        def style(m):
+            parts = re.split(reduce, m.group(2))
+            return m.group(1) + "".join(x if re.match(reduce, x) else re.sub(r"(animation:\s*)([^;}]+)", rule, x) for x in parts) + "</style>"
+        out = re.sub(r"(<style[^>]*>)(.*?)</style>", style, svg, flags=re.S)
+    else:
+        sys.exit("make-banner: no reduced-motion block to keep the repeat inside, so it is not added")
+    if not made:
+        sys.exit("make-banner: nothing here finishes, so there is nothing to play again (every motion already loops)")
+    out = out.replace("</style>", "\n    " + "\n    ".join(made.values()) + "\n  </style>", 1)
+    said = f" It plays again by itself {every_words(every)}."
+    if " With reduced motion, the finished picture shows at once." in out:
+        return out.replace(" With reduced motion, the finished picture shows at once.",
+                           f"{said} With reduced motion, the finished picture shows at once and nothing repeats.", 1)
+    return out.replace("</desc>", f"{said}</desc>", 1)
 
 
 # ---------------------------------------------------------------- checks
@@ -1305,6 +1454,9 @@ def main():
     ap.add_argument("--labels", help="proposal only: the numbers on the pages, comma-separated (000,001,003); sets how many pages")
     ap.add_argument("--glyph", choices=sorted(GLYPHS), help="proposal only: what the seal says")
     ap.add_argument("--light", help="scenes only: the one small light of another colour, as one hex colour (house: the pilot light; road: the lamps)")
+    ap.add_argument("--again", type=float, metavar="SECONDS",
+                    help="the opening plays again by itself every SECONDS (60 to 900), with a long rest between; never under reduced motion")
+    ap.add_argument("--from", dest="source", metavar="SVG", help="with --again: a banner this script already drew, to make it play again")
     ap.add_argument("--out", help="write here; default is standard output")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--check", nargs="+", metavar="SVG")
@@ -1325,6 +1477,24 @@ def main():
         return 1 if check_svgs(a.check) else 0
     if a.check_readme:
         return 1 if sum(check_readme(p) for p in a.check_readme) else 0
+
+    if a.again is not None and not 60 <= a.again <= 900:
+        ap.error("--again runs from 60 to 900 seconds: a quiet repeat, with a long rest between")
+    if a.source:
+        if a.again is None:
+            ap.error("--from goes with --again")
+        before = Path(a.source).read_text(encoding="utf-8")
+        svg = again(before, a.again)
+        bad, warn = lint_svg(svg)
+        warn = [w for w in warn if w not in lint_svg(before)[1] and "KB" not in w or ("KB" in w and len(before.encode()) <= 64 * 1024)]
+        if bad or warn:
+            sys.exit(f"make-banner: the banner that plays again fails its own check: {bad + warn}")
+        if a.out:
+            Path(a.out).write_text(svg, encoding="utf-8")
+            print(f"{a.out}: plays again {every_words(a.again)}, {len(svg.encode()) / 1024:.1f} KB")
+        else:
+            sys.stdout.write(svg)
+        return 0
 
     family = ALIASES.get((a.family or "").lower(), (a.family or "").lower())
     if family and family not in FAMILIES:
@@ -1372,6 +1542,8 @@ def main():
                         pick[int(hashlib.sha256((a.seed or a.title).encode()).hexdigest(), 16) % len(pick)])
 
     svg = build(a.title, a.subtitle, tone, motif, a.count, a.seed, a.kicker)
+    if a.again is not None:
+        svg = again(svg, a.again)
     bad, warn = lint_svg(svg)
     if bad or warn:
         sys.exit(f"make-banner: this script made a banner its own check refuses: {bad + warn}")

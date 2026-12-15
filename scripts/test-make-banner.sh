@@ -128,18 +128,47 @@ for pair in "house:11 rooms" "sheet:11 frames" "road:11 lamps" "prism:11 feather
   [ "$(wc -c < "$T/sc-$m")" -lt 20480 ] && ok "$m stays under 20 KB" || no "$m is over 20 KB"
 done
 python3 "$MB" --title "a home" --subtitle s --family teal --motif house --light 3bc0df | grep -q '#3bc0df' && ok "--light gives a scene its one small light" || no "--light was ignored"
-for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do python3 "$MB" --title "pick $t" --subtitle s --family lab; done | grep -q 'floor plan\|contact sheet\|road at night\|enters a prism\|lawn mown\|drafting compass' && no "the title's own pick reached a scene" || ok "a title never picks a scene"
+for t in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do python3 "$MB" --title "pick $t" --subtitle s --family lab; done | grep -q 'floor plan\|contact sheet\|road at night\|enters a prism\|working day\|drafting compass' && no "the title's own pick reached a scene" || ok "a title never picks a scene"
 # a large sky: a constellation holds up to 60 stars, every one placed; past that, and for any other picture past 30, refused
 python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 39 --out "$T/k1" >/dev/null && python3 "$MB" --check "$T/k1" >/dev/null && grep -q '39 stars arrive' "$T/k1" && ok "a constellation of 39 places every star and passes --check" || no "a constellation of 39 failed"
 python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 60 | grep -q '60 stars arrive' && ok "a constellation holds 60 stars" || no "a constellation of 60 lost a star"
 python3 "$MB" --title "a large sky" --subtitle s --family purple --motif constellation --count 61 >/dev/null 2>&1 && no "a constellation of 61 was accepted" || ok "a constellation past 60 is refused"
 python3 "$MB" --title "a large sky" --subtitle s --family purple --motif arch --count 31 >/dev/null 2>&1 && no "an arch of 31 was accepted" || ok "every other picture still stops at 30"
+# the road's lamps stop at twelve, and its sentence says so
+python3 "$MB" --title "a long road" --subtitle s --family teal --motif road --count 20 > "$T/r20"
+[ "$(grep -o 'cy="[0-9.]*" r="[0-9.]*" fill="url(#lamp)"/><circle' "$T/r20" | wc -l | tr -d ' ')" = 12 ] && grep -q 'where 12 lamps come on' "$T/r20" && ok "the road's lamps stop at twelve, and its sentence follows" || no "the road drew more than twelve lamps, or said another number"
+python3 "$MB" --title "a long road" --subtitle s --family teal --motif road --count 9 | grep -q 'where 9 lamps come on' && ok "under twelve, a lamp for each" || no "the road lost a lamp under twelve"
+# playing again: every opening repeats inside the reduced-motion block, with nothing moving outside it
+for m in constellation house sheet road prism lawn rosette arch waves; do
+  python3 "$MB" --title "again $m" --subtitle s --family teal --motif "$m" --count 11 --again 180 --out "$T/ag-$m" >/dev/null || { no "--again failed on $m"; continue; }
+  outside=$(python3 -c 'import re,sys; t=open(sys.argv[1]).read(); print(re.sub(r"@media\s*\(prefers-reduced-motion: no-preference\)\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", t).count("animation:"))' "$T/ag-$m")
+  python3 "$MB" --check "$T/ag-$m" >/dev/null && grep -q 'again-[0-9]* 180s' "$T/ag-$m" && ! grep -E 'animation: [a-z]+ [0-9.]+s [^;]*both;' "$T/ag-$m" | grep -v infinite | grep -q . && [ "$outside" = 0 ] && grep -q 'plays again by itself every three minutes' "$T/ag-$m" \
+    && ok "--again makes $m play again every three minutes, all of it inside the reduced-motion block" || no "--again left $m with an opening that ends, or motion outside the block"
+done
+python3 "$MB" --title "again" --subtitle s --family teal --motif lawn --count 11 --out "$T/ag-a" >/dev/null
+python3 "$MB" --again 180 --from "$T/ag-a" --out "$T/ag-b" >/dev/null && python3 "$MB" --title "again" --subtitle s --family teal --motif lawn --count 11 --again 180 --out "$T/ag-c" >/dev/null && cmp -s "$T/ag-b" "$T/ag-c" && ok "--again --from on a drawn banner gives the same bytes as drawing it with --again" || no "--from and --again disagree"
+python3 "$MB" --again 180 --from "$T/ag-b" >/dev/null 2>&1 && no "a banner was made to play again twice" || ok "a banner that already plays again is refused"
+python3 "$MB" --title "again" --subtitle s --family teal --motif lawn --again 20 >/dev/null 2>&1 && no "--again 20 was accepted" || ok "--again under a minute is refused: the rest stays long"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>t</title><desc>d</desc><style>.a{stroke-dasharray:1;animation:g 12s linear .6s 1 both}.b{animation:t 9s linear infinite}@keyframes g{0%%{stroke-dashoffset:1}100%%{stroke-dashoffset:0}}@keyframes t{to{opacity:.5}}@media (prefers-reduced-motion: reduce){*{animation:none !important}}</style><path class="a" d="M0 0L9 9"/></svg>' > "$T/ag-hand"
+python3 "$MB" --again 180 --from "$T/ag-hand" > "$T/ag-hand2" && grep -q 'animation:g-again-12000 180s linear .6s infinite both' "$T/ag-hand2" && grep -q 'animation:t 9s linear infinite' "$T/ag-hand2" && grep -q 'every three minutes.</desc>' "$T/ag-hand2" \
+  && ok "a hand-drawn banner that stops all motion in a reduce block gets its one opening repeated, its loops left alone" || no "--again missed a hand-drawn banner's opening"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 4s linear infinite}}@keyframes b{from{opacity:0}to{opacity:1}}</style></svg>' > "$T/ag-loop"
+python3 "$MB" --again 180 --from "$T/ag-loop" >/dev/null 2>&1 && no "a banner that only loops was given a repeat" || ok "a banner whose motion only loops is left alone"
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>.a{animation:b 1s}@media (prefers-reduced-motion: no-preference){.c{animation:b 1s}}</style></svg>' > "$T/w"
 python3 "$MB" --check "$T/w" | grep -q 'outside the prefers-reduced-motion block' && ok "--check warns of motion that starts outside the reduced-motion block" || no "--check missed motion outside the reduced-motion block"
 
 printf '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title><style>@media (prefers-reduced-motion: no-preference){.a{animation:b 1s}}</style><image class="a" href="data:image/webp;base64,UklGRg=="/></svg>' > "$T/i"
 python3 "$MB" --check "$T/i" >/dev/null && ok "--check allows a picture baked into the file" || no "--check refused a baked picture"
 for f in e f g h; do python3 "$MB" --check "$T/$f" >/dev/null && no "--check passed a bad banner ($f)" || ok "--check refuses bad banner $f"; done
+
+# the replay page: every banner a profile shows, written into the page, a button for each, nothing from elsewhere
+mkdir -p "$T/page/assets"
+python3 "$MB" --title "a home" --subtitle s --family teal --motif lawn --count 5 --again 180 --out "$T/page/assets/banner.svg" >/dev/null
+printf '<p align="center"><img alt="A home: a lawn." src="https://raw.githubusercontent.com/someone/.github/main/profile/assets/banner.svg" width="100%%"></p>\n' > "$T/page/README.md"
+python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/README.md" --out "$T/rp" >/dev/null \
+  && grep -q 'data:image/svg+xml' "$T/rp" && [ "$(grep -c 'data-again' "$T/rp")" -ge 1 ] && grep -q 'alt="A home: a lawn."' "$T/rp" && ! grep -Eq '(src|srcset)="https?:' "$T/rp" \
+  && ok "make-replay.py writes a page with the profile's banner in it and a button, asking nothing from elsewhere" || no "make-replay.py failed"
+rm -f "$T/page/assets/banner.svg" "$T/rp"
 
 # a title or subtitle that cannot fit is refused, not squeezed
 python3 "$MB" --title "$(printf 'x%.0s' 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0)" --subtitle s --family lab >/dev/null 2>&1 && no "an unbreakable long title was accepted" || ok "a title too long is refused"
