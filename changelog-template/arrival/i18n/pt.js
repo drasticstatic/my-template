@@ -39,6 +39,11 @@
     tour: "Fazer o tour",
     saved: "Fica salvo só neste navegador.",
     notSaved: "Só para esta visita: pediram a este site que não se lembre.",
+    // v1.7
+    welcome: "Boas-vindas",
+    welcomeNote: "Escolha de novo como você chega",
+    welcomeAgain: "Escolha como você chega",
+    welcomeAgainNote: "A luz, o movimento e o contraste podem ser escolhidos de novo quando quiser: Boas-vindas, no pé de cada página e no cartão do biscoito, abre esta escolha outra vez.",
     light: "Luz",
     motion: "Movimento",
     contrast: "Contraste",

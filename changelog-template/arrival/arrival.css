@@ -1311,6 +1311,18 @@ arrival-langnote[hidden] {
   font-style: italic;
   color: var(--heading);
 }
+/* v1.7: the welcome guide's way back to "Choose how you arrive" */
+.arr-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 1rem 0 0;
+}
+.arr-again .arr-fine {
+  flex: 1 1 14rem;
+  margin: 0;
+}
 .arr-finale {
   display: flex;
   align-items: center;

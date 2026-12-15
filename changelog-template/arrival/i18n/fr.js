@@ -39,6 +39,11 @@
     tour: "Faire la visite",
     saved: "Enregistré uniquement dans ce navigateur.",
     notSaved: "Pour cette visite seulement : on a demandé à ce site de ne rien retenir.",
+    // v1.7
+    welcome: "Bienvenue",
+    welcomeNote: "Choisir à nouveau comment vous arrivez",
+    welcomeAgain: "Choisissez comment vous arrivez",
+    welcomeAgainNote: "La lumière, le mouvement et le contraste se choisissent à nouveau quand vous voulez : Bienvenue, au pied de chaque page et dans la carte du cookie, rouvre ce choix.",
     light: "Lumière",
     motion: "Mouvement",
     contrast: "Contraste",

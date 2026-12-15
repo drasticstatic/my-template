@@ -150,12 +150,30 @@
  *                         splash is offered on the first page of each visit (arriving from another
  *                         address, not a reload) and never forced twice in one visit; its fine print
  *                         then says "For this visit only" instead of "Saved in this browser only".
+ *
+ * Wave 11 (v1.7, 2026-12-13), a way back to the welcome; additive, so a v1.6 org.js keeps working:
+ *   Once more for all     every visitor meets each site's welcome once more, then it is remembered as
+ *                         before (state.round: a visitor whose stored round is older than ROUND below
+ *                         has seen no welcome yet). Raise ROUND, in this file, to show every welcome
+ *                         once more again.
+ *   Welcome, always       "Choose how you arrive" opens again at any time, without a private window:
+ *                         from Welcome in the footer, the More dropdown and the Menu (an essential
+ *                         beside Donate and the welcome guide: ARRIVAL.essentials.welcome, false opts
+ *                         out), from the drawer, from a button in the welcome guide's first step, from
+ *                         any [data-arrival-open="splash"] (or "arrive") element, from #arrive in the
+ *                         address, and from Arrival.open("splash"). The cookie's card (my-template
+ *                         patterns/the-cookie, 1.1) has a Welcome button that calls it. A site's own
+ *                         markup can carry a kit word in the visitor's language: <span data-arr-word="welcome">.
+ *   The drawer's fine print says "For this visit only" after "no", as the splash's does.
  */
 (function () {
   "use strict";
   if (window.Arrival) return;
 
-  var VERSION = "1.6.0";
+  var VERSION = "1.7.0";
+  // v1.7: the welcome round. A visitor whose stored round is older has seen no welcome yet, so each site's
+  // welcome opens once more, then is remembered as before. Raise it to show every welcome once more again.
+  var ROUND = 2;
   // C0 is org.js as written; C is the same config in the visitor's language (v1.5: localize()).
   var C0 = window.ARRIVAL || {};
   var C = C0;
@@ -181,6 +199,11 @@
     tour: "Take the tour",
     saved: "Saved in this browser only.",
     notSaved: "For this visit only: this site has been asked not to remember.",
+    // v1.7: the way back to "Choose how you arrive", everywhere the kit is
+    welcome: "Welcome",
+    welcomeNote: "Choose how you arrive, again",
+    welcomeAgain: "Choose how you arrive",
+    welcomeAgainNote: "Light, motion and contrast can be chosen again at any time: Welcome, at the foot of every page and in the cookie's card, opens this choice again.",
     light: "Light",
     motion: "Motion",
     contrast: "Contrast",
@@ -800,9 +823,9 @@
     if (!byId(SIZES, s.text) || !hasReading) s.text = SIZES[0].id;
     if (s.measure !== "comfy" || !hasMeasure) s.measure = "full";
     if (hasLangs && !langOf(s.lang)) s.lang = startLang();
-    // v1.6: which sites' welcomes this visitor has seen. Before 1.6 one flag (chosen) stood for every site, so
-    // a visitor who chose then counts as having seen them all ("*"), exactly as before.
-    if (!s.seen || typeof s.seen !== "object") s.seen = s.chosen ? { "*": 1 } : {};
+    // v1.6: which sites' welcomes this visitor has seen, per site. v1.7: a visitor from an older round (before
+    // 1.7, or before ROUND was last raised) has seen none of them yet, so each welcome opens once more.
+    if (!s.seen || typeof s.seen !== "object" || s.round !== ROUND) s.seen = {};
     return s;
   }
 
@@ -868,6 +891,7 @@
       state.chosen = true;
       state.seen = assign({}, state.seen);
       state.seen[siteId] = 1;
+      state.round = ROUND; // v1.7
     }
     apply();
     store.set(KEY, JSON.stringify(state));
@@ -915,7 +939,13 @@
     var keep = !(e && e.detail && e.detail.keep === false);
     if (keep && !answeredNo()) store.set(KEY, JSON.stringify(state));
     else forget();
+    savedLine(); // v1.7: the fine print says which it is now
   });
+  function savedLine() {
+    var t = answeredNo() ? W.notSaved : W.saved;
+    var list = doc.querySelectorAll("[data-arr-saved]");
+    for (var i = 0; i < list.length; i++) if (list[i].textContent !== t) list[i].textContent = t;
+  }
 
   window.addEventListener("storage", function (e) {
     if (e.key !== KEY) return;
@@ -1113,6 +1143,11 @@
     all("[data-arr-swatch]", function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-arr-swatch") === state.light));
     });
+    // v1.7: a word of the kit's on the site's own markup (a dock's Welcome), in the visitor's language.
+    all("[data-arr-word]", function (e) {
+      var t = W[e.getAttribute("data-arr-word")];
+      if (typeof t === "string" && e.textContent !== t) e.textContent = t;
+    });
     all("input[data-arr-light]", function (i) {
       i.checked = i.value === state.light;
     });
@@ -1218,8 +1253,9 @@
       (hasContrast ? '<fieldset class="arr-field"><legend>' + esc(W.contrast) + "</legend>" + contrastSwitch() + "</fieldset>" : "") +
       '<div class="arr-rule" role="presentation"></div>' +
       '<a class="arr-link" href="#welcome" data-arrival-open="guide">' + icon("compass") + "<span>" + esc(W.openGuide) + "</span><kbd>?</kbd></a>" +
+      (C.splash !== false ? '<a class="arr-link" href="#arrive" data-arrival-open="splash">' + icon("hand-waving") + "<span>" + esc(W.welcomeAgain) + "</span></a>" : "") + // v1.7
       '<button type="button" class="arr-link" data-arrival-open="search">' + icon("magnifying-glass") + "<span>" + esc(W.searchAll) + "</span><kbd>/</kbd></button>" +
-      '<p class="arr-fine">' + esc(W.saved) + "</p>" +
+      '<p class="arr-fine" data-arr-saved>' + esc(answeredNo() ? W.notSaved : W.saved) + "</p>" +
       "</div></div></div></span></div>";
     tagLang(host);
     sync();
@@ -1367,7 +1403,7 @@
   // v1.6: once for each site; with nothing kept, once a visit (the first page reached from elsewhere).
   function splashWanted() {
     if (!store.ok || C.splash === false || root.getAttribute("data-arrival-splash") === "off") return false;
-    if (state.seen && (state.seen[siteId] || state.seen["*"])) return false;
+    if (state.seen && state.seen[siteId]) return false;
     return !answeredNo() || firstPageOfVisit();
   }
   function firstPageOfVisit() {
@@ -1402,7 +1438,7 @@
       '<button type="button" class="arr-btn arr-btn-primary arr-shape" data-arr-enter>' + esc(W.enter) + icon("arrow-right") + "</button>" +
       '<button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arr-tour>' + icon("compass") + esc(W.tour) + "</button>" +
       (hasReading ? '<button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arr-read-enter title="' + esc(readingNote()) + '">' + icon("book-open-text") + esc(W.readEnter) + "</button>" : "") +
-      '<span class="arr-fine">' + esc(answeredNo() ? W.notSaved : W.saved) + "</span></div>"
+      '<span class="arr-fine" data-arr-saved>' + esc(answeredNo() ? W.notSaved : W.saved) + "</span></div>"
     );
   }
   function openSplash() {
@@ -1414,6 +1450,7 @@
       splashEl.innerHTML = splashHTML();
     }
     sync();
+    savedLine(); // v1.7: opened again after "no", it says so
     show(splashEl, (hasLangs && splashEl.querySelector("input[data-arr-lang]:checked")) || splashEl.querySelector("input[data-arr-light]:checked") || splashEl.querySelector("[data-arr-enter]"));
     if (noteWanted()) noteSeen(); // the splash has said it
   }
@@ -1450,7 +1487,12 @@
             (site.what ? '<p class="arr-lede">' + site.what + "</p>" : "") +
             para(org.about) +
             (org.welcomeNote ? '<blockquote class="arr-quote">' + org.welcomeNote + "</blockquote>" : org.welcomePlaceholder ? placeholder(org.welcomePlaceholder) : "") +
-            para((G.welcome || {}).more)
+            para((G.welcome || {}).more) +
+            // v1.7: every welcome guide has a way back to "Choose how you arrive".
+            (C.splash !== false
+              ? '<p class="arr-again"><button type="button" class="arr-btn arr-btn-quiet arr-shape" data-arrival-open="splash">' + icon("hand-waving") + esc(W.welcomeAgain) + "</button> " +
+                '<span class="arr-fine">' + esc(W.welcomeAgainNote) + "</span></p>"
+              : "")
           );
         },
       },
@@ -1646,7 +1688,7 @@
       STEPS = steps();
       var colsN = C.wedges || [];
       guideEl = makeDialog("arr-guide", "arr-guide-title", function () {
-        if (!state.chosen || !(state.seen && (state.seen[siteId] || state.seen["*"]))) set({}, false); // someone who took the tour has arrived (v1.6: on this site)
+        if (!state.chosen || !(state.seen && state.seen[siteId]) || state.round !== ROUND) set({}, false); // someone who took the tour has arrived (v1.6: on this site)
         if (location.hash === "#welcome") {
           try {
             history.replaceState(null, "", location.pathname + location.search);
@@ -2480,7 +2522,7 @@
      nav's own "donate" item (or any nav link to …/donate/), else donate.href, else <portal>/donate/
      (the folder above this file) when the org has a donate page (ARRIVAL.donate). A donate item
      the org hides on a site (sites/hideOn) stays hidden there. */
-  var ESS = C.essentials === false ? { donate: false, guide: false } : C.essentials || {};
+  var ESS = C.essentials === false ? { donate: false, guide: false, welcome: false } : C.essentials || {};
   var PORTAL = /\/arrival\/$/.test(KIT_BASE) ? KIT_BASE.replace(/arrival\/$/, "") : "";
   function only(o, keys) {
     var r = {};
@@ -2501,6 +2543,12 @@
       var d = all.donate || find(function (x) { return /\/donate\/?$/.test(hrefOf(x).split(/[?#]/)[0]); });
       var href = o.href || (d && hrefOf(d)) || (C.donate ? C.donate.href || (PORTAL && PORTAL + "donate/") : "") || "";
       if (href && (!d || visibleOn(d))) out.push(assign({ id: "donate", label: W.donate, icon: "heart", note: W.donateNote }, only(d, ["label", "icon", "note"]), o, { href: href }));
+    }
+    // v1.7: Welcome, the way back to "Choose how you arrive" (ARRIVAL.essentials.welcome; false opts out).
+    if (ESS.welcome !== false && C.splash !== false) {
+      var ow = typeof ESS.welcome === "object" ? ESS.welcome : {};
+      var gw = all.arrive || all.welcome || find(function (x) { return x.open === "splash" || x.open === "arrive"; });
+      out.push(assign({ id: "arrive", label: W.welcome, icon: "hand-waving", href: "#arrive", note: W.welcomeNote }, only(gw, ["label", "icon", "note"]), ow, { open: "splash" }));
     }
     if (ESS.guide !== false) {
       var og = typeof ESS.guide === "object" ? ESS.guide : {};
@@ -3642,7 +3690,7 @@
     W = wordsFor(l);
     lists();
     NAV = C.nav && C.nav.items && C.nav.items.length ? C.nav : null;
-    ESS = C.essentials === false ? { donate: false, guide: false } : C.essentials || {};
+    ESS = C.essentials === false ? { donate: false, guide: false, welcome: false } : C.essentials || {};
     CONTACT = site.contact !== undefined ? site.contact : C.contact || null;
     COMM = site.community !== undefined ? site.community : C.community || null;
     GIVE = C.give && C.give.enabled !== false ? C.give : null;
@@ -4085,6 +4133,8 @@
       e.preventDefault();
       closeDrawers(false);
       if (splashEl && splashEl.open) hide(splashEl, true);
+      // v1.7: from the welcome guide (or any kit dialog) to "Choose how you arrive": one dialog at a time.
+      if ((what === "splash" || what === "arrive") && guideEl && guideEl.open) hide(guideEl, true);
       open(what, b.getAttribute("data-arrival-step"));
     } else if ((b = t.closest("[data-arr-enter]"))) {
       hide(splashEl);
@@ -4205,13 +4255,21 @@
   });
   window.addEventListener("hashchange", function () {
     if (location.hash === "#welcome") open("guide");
+    else if (location.hash === "#arrive") arriveFromHash(); // v1.7
     else if ((location.hash === "#contact" || location.hash === "#community") && canOpen(location.hash.slice(1))) open(location.hash.slice(1));
   });
 
+  // v1.7: #arrive in the address opens "Choose how you arrive"; the address is left clean behind it.
+  function arriveFromHash() {
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch (e) {}
+    openSplash();
+  }
   function open(what, at) {
     if (what === "search") openPalette();
     else if (what === "guide") openGuide(at || undefined);
-    else if (what === "splash") openSplash();
+    else if (what === "splash" || what === "arrive") openSplash(); // v1.7: "arrive" too
     else if (what === "copy") copyLink();
     else if (what === "contact") openContact();
     else if (what === "community") openCommunity();
@@ -4225,6 +4283,7 @@
     sync();
     scrollStrips();
     if (location.hash === "#welcome") openGuide();
+    else if (location.hash === "#arrive") arriveFromHash(); // v1.7: the way back to the welcome
     else if ((location.hash === "#contact" || location.hash === "#community") && canOpen(location.hash.slice(1))) open(location.hash.slice(1));
     else if (splashWanted()) {
       afterLineage(function () {
