@@ -32,7 +32,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 PAGES = {".html", ".htm", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".astro", ".vue", ".svelte", ".css"}
-SKIP_DIRS = {"node_modules", ".git", ".next", "out", "dist", ".astro", "coverage"}
+# Built output and local analysis (graphify-out is a private map of the code, never published) are not the site.
+SKIP_DIRS = {"node_modules", ".git", ".next", "out", "dist", ".astro", "coverage", "graphify-out"}
 
 
 def usage(msg):
