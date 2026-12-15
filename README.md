@@ -129,6 +129,7 @@ Copy [`proposals-template/repo/`](./proposals-template/repo/) into a private `pr
 | `scripts/init-graphify.sh` | Deploy `.graphifyignore` + install the Claude Code hook (keyless graphify setup) |
 | `branch-protection/ruleset.json` | GitHub branch protection ruleset — prevents force-push and deletion on `main` |
 | `changelog-template/` | Astro content-collection scaffold for a public, browsable changelog site — private source, `dist/`-only public pair via the standard sync workflow |
+| `proposals/` | my-template's own proposals, in the template's shape: `000-start-here` says what this repository is and how to suggest a change |
 | `proposals-template/` | A ready-to-copy private `proposals` repo: plain-language proposals (TL;DR, itinerary, questions, decisions log) rendered to PDF on every push |
 | `walkthroughs/` | Plain-language guides for people and their AI helpers: joining an org, connecting tools, keeping an org healthy |
 | `walkthroughs-template/` | The shape every walkthrough follows: a skeleton guide, an index, the Lucide icons they name, and why `workflow-templates/` keeps GitHub's own folder name |
