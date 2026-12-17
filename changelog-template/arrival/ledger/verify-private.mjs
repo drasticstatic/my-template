@@ -11,7 +11,10 @@
 // and forms shorter than 12 characters are skipped and counted. A form that the site also publishes
 // on purpose in its own editorial text (a changelog entry titled like the commit: config
 // `verify.publicText`, default ../changelog, ../library, ../teachings, src/content) is allowed on
-// other pages but never on the ledger page or in the snapshot, which stay strict. Also checks that
+// other pages but never on the ledger page or in the snapshot, which stay strict. A public subject's
+// own words are public wherever they stand (the ledger shows them on purpose), so a private form found
+// wholly inside the text of a public subject is that public row, not a leak; any other place it stands
+// is a hit, the private row's own place included. Also checks that
 // every private row in the snapshot and in latest.json is masked and unlinked. Exits 1 on any hit,
 // naming only the repository and short SHA, never the subject. Without LEDGER_TOKEN it can't read the subjects: it says so and checks the
 // snapshot's structure only (and the build had no private subjects to leak either).
@@ -134,12 +137,34 @@ const walk = (dir) => {
 walk(DIST);
 if (fs.existsSync(LEDGER.snapshot)) files.push(LEDGER.snapshot);
 
+// Where a public subject's own words stand in a file. A private form is excused only where it lies
+// wholly inside one of them; anywhere else it stands (its own masked row included) it is a hit.
+const publicSpans = [...publicForms].filter((f) => f.length >= MIN);
+const spansIn = (hay) => {
+  const spans = [];
+  for (const f of publicSpans) for (let i = hay.indexOf(f); i !== -1; i = hay.indexOf(f, i + 1)) spans.push([i, i + f.length]);
+  return spans;
+};
+const standsOutside = (hay, f) => {
+  let spans = null;
+  for (let i = hay.indexOf(f); i !== -1; i = hay.indexOf(f, i + 1)) {
+    spans ??= spansIn(hay);
+    if (!spans.some(([a, b]) => a <= i && i + f.length <= b)) return true;
+  }
+  return false;
+};
+let insidePublic = 0;
+
 const hits = [];
 const strictFile = (file) => file === LEDGER.snapshot || /^ledger(\/index)?\.html$/.test(path.relative(DIST, file).split(path.sep).join("/"));
 for (const file of files) {
   const hay = norm(fs.readFileSync(file, "utf8"));
   const strict = strictFile(file);
-  for (const n of needles) if ((strict || !n.editorial) && hay.includes(n.f)) hits.push(`${n.repo}@${n.short} in ${path.relative(process.cwd(), file)}`);
+  for (const n of needles) {
+    if (!(strict || !n.editorial) || !hay.includes(n.f)) continue;
+    if (standsOutside(hay, n.f)) hits.push(`${n.repo}@${n.short} in ${path.relative(process.cwd(), file)}`);
+    else insidePublic++;
+  }
 }
 const editorialForms = needles.filter((n) => n.editorial).length;
 const readable = subjects.filter((s) => !s.error).length;
@@ -149,5 +174,5 @@ if (hits.length) {
   fail("raw private text reached the public build");
 }
 console.log(
-  `[leak-check] OK: ${readable} private subjects from ${priv.length - new Set(unreadable.map((u) => u.repo)).size}/${priv.length} repositories, ${needles.length} forms searched (${skipped} skipped: shorter than ${MIN} characters or also public${editorialForms ? `; ${editorialForms} also in the site's own changelog text, so checked strictly on the ledger page and snapshot only` : ""}) across ${files.length} files; no raw private text found`
+  `[leak-check] OK: ${readable} private subjects from ${priv.length - new Set(unreadable.map((u) => u.repo)).size}/${priv.length} repositories, ${needles.length} forms searched (${skipped} skipped: shorter than ${MIN} characters or also public${editorialForms ? `; ${editorialForms} also in the site's own changelog text, so checked strictly on the ledger page and snapshot only` : ""}) across ${files.length} files; no raw private text found${insidePublic ? ` (${insidePublic} ${insidePublic === 1 ? "form stood" : "forms stood"} only inside a public subject's own words)` : ""}`
 );
