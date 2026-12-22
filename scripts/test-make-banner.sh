@@ -168,6 +168,22 @@ printf '<p align="center"><img alt="A home: a lawn." src="https://raw.githubuser
 python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/README.md" --out "$T/rp" >/dev/null \
   && grep -q 'data:image/svg+xml' "$T/rp" && [ "$(grep -c 'data-again' "$T/rp")" -ge 1 ] && grep -q 'alt="A home: a lawn."' "$T/rp" && ! grep -Eq '(src|srcset)="https?:' "$T/rp" \
   && ok "make-replay.py writes a page with the profile's banner in it and a button, asking nothing from elsewhere" || no "make-replay.py failed"
+# the same page for a built Next.js site, with a light and a dark picture: written into the page, or kept as files
+mkdir -p "$T/site/public/assets/replay" "$T/site/in" "$T/site/as"
+python3 "$MB" --title "a home" --subtitle s --family teal --motif lawn --count 5 --out "$T/page/assets/banner-dark.svg" >/dev/null
+python3 "$MB" --title "a home" --subtitle s --family amber --motif lawn --count 5 --out "$T/page/assets/banner-light.svg" >/dev/null
+printf '<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg"><img alt="A home." src="./assets/banner-light.svg"></picture>\n' > "$T/page/both.md"
+python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/both.md" --next --out "$T/site/in" >/dev/null \
+  && grep -q '"dark": "data:' "$T/site/in/scenes.ts" && ! grep -q 'srcSet' "$T/site/in/Replay.tsx" && grep -q 'data-both' "$T/site/in/replay.css" \
+  && ok "make-replay.py --next puts no data: address in a srcset" || no "make-replay.py --next failed with a dark picture"
+python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/both.md" --next --out "$T/site/as" --files "$T/site/public/assets/replay" >/dev/null \
+  && cmp -s "$T/page/assets/banner-dark.svg" "$T/site/public/assets/replay/banner-dark.svg" && cmp -s "$T/page/assets/banner-light.svg" "$T/site/public/assets/replay/banner-light.svg" \
+  && grep -q '"dark": "/assets/replay/banner-dark.svg"' "$T/site/as/scenes.ts" && ! grep -q 'data:' "$T/site/as/scenes.ts" && grep -q 'await fetch(file)' "$T/site/as/Replay.tsx" \
+  && ok "make-replay.py --files keeps the pictures as files, byte for byte, and the page holds only their addresses" || no "make-replay.py --files failed"
+python3 "$HERE/make-replay.py" --home "a home" --palette 134e4a,0f766e,0d9488,ccfbf1 --profile "$T/page/both.md" --next --out "$T/site/as" --files "$T/site/as" 2>&1 | grep -q "inside the site's public/" || no "--files took a folder the site does not serve"
+[ -f "$T/site/as/banner-dark.svg" ] && no "--files wrote pictures where the site does not serve them" || ok "--files refuses a folder outside public/"
+rm -f "$T"/site/in/* "$T"/site/as/* "$T"/site/public/assets/replay/* "$T"/page/both.md "$T"/page/assets/banner-*.svg
+rmdir "$T/site/in" "$T/site/as" "$T/site/public/assets/replay" "$T/site/public/assets" "$T/site/public" "$T/site"
 rm -f "$T/page/assets/banner.svg" "$T/rp"
 
 # a title or subtitle that cannot fit is refused, not squeezed
