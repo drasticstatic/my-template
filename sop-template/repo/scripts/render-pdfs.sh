@@ -17,6 +17,8 @@ set -eu
 # 2. The footer, one for every page: left the owner's main favicon and "<owner> · <repository>", centre "page N of M", right the
 #    time printed, in ET. scripts/pdf-footer.sh writes it: the same file in every printing repository, and a pdf.yml that prints
 #    asks it too. The convention is in my-template/proposals-template/TONES.md, "The footer on every printed page".
+#    The same script, asked --watermark, prints the CSS for the home's watermark under every page, or nothing where the repository
+#    keeps no assets/<owner>-watermark.svg ("The watermark on every printed page", same file).
 # 3. --force-prefers-reduced-motion: the animated SVG banners print finished, not at frame 0 (a half-drawn banner, Dec 5, 2026).
 # 4. One render gets 150 seconds; a stalled one is stopped and run once more.
 # 5. Standard input is closed (</dev/null). md-to-pdf waits for its input to end whenever that is not a terminal, so a render
@@ -30,6 +32,7 @@ FOOTER_SH="$(cd "$(dirname "$0")" && pwd)/pdf-footer.sh"
 footer_pdf_options () { # $1 paper format, $2 top/bottom margin, $3 side margin (CSS lengths): prints the --pdf-options JSON
   TONE_DEEP="${TONE_DEEP:-}" sh "$FOOTER_SH" "$@"
 }
+watermark_css () { sh "$FOOTER_SH" --watermark; } # goes at the end of --css, with no space before it
 run_md2pdf () { # md-to-pdf's own arguments; stops a render that sits idle for 150 s and runs it once more
   perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null || { echo "render stalled or failed; trying once more" >&2; perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null; }
 }
@@ -39,6 +42,8 @@ TONE_ACCENT="${TONE_ACCENT:-$TONE_PRIMARY}"
 CSS="body{font-family:Helvetica,Arial,sans-serif} img{display:inline-block !important;vertical-align:-3px;margin:0 3px} h1{color:#$TONE_DEEP} h2{color:#$TONE_DEEP;border-bottom:2px solid #$TONE_PRIMARY;padding-bottom:4px} h3,h4{color:#$TONE_MID} a{color:#$TONE_ACCENT} blockquote{border-left:4px solid #$TONE_ACCENT;background:#$TONE_TINT;padding:6px 14px;margin-left:0} th{background:#$TONE_TINT;color:#$TONE_DEEP} details>summary{font-weight:600;color:#$TONE_MID} hr{border:0;border-top:1px solid #$TONE_PRIMARY;opacity:.45} pre{background:#f8fafc;border:1px solid #e2e8f0;padding:8px 10px;white-space:pre-wrap} code{font-size:.92em} img[src*=_print-]{display:block !important;max-width:100% !important;height:auto !important;margin:10px auto !important}"
 cd "$(dirname "$0")/.."
 PDF_OPTIONS="$(footer_pdf_options Letter 18mm 16mm)"
+WATERMARK="$(watermark_css)"
+export MERMAID_GROUND="${WATERMARK:+transparent}"   # diagrams on a clear ground, so the watermark shows through
 render () { # $1 = DEPT/SOP-…md
   dept="$(dirname "$1")"; base="$(basename "$1" .md)"; out="pdf/$dept/$base.pdf"; mkdir -p "pdf/$dept"
   sed -e 's/<details>/<details open>/g' \
@@ -49,7 +54,7 @@ render () { # $1 = DEPT/SOP-…md
     sh scripts/mermaid-prerender.sh "$dept/_print.src.md" "$dept/_print.md"
   rm -f "$dept/_print.src.md"
   PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_EXECUTABLE_PATH="${PUPPETEER_EXECUTABLE_PATH:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}" run_md2pdf "$dept/_print.md" --basedir . \
-    --css "$CSS" \
+    --css "$CSS$WATERMARK" \
     --launch-options "$LAUNCH_OPTIONS" \
     --pdf-options "$PDF_OPTIONS"
   mv "$dept/_print.pdf" "$out"; rm -f "$dept/_print.md" "$dept"/_print-*.svg; echo "$out"

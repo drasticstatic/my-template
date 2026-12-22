@@ -138,6 +138,40 @@ how old it is:
 
 Older PDFs keep the footer they were printed with. Each takes this one the next time it is printed.
 
+## The watermark on every printed page
+
+A page can leave its document: one sheet is handed across a table, or left on a printer. The watermark is the home's own
+mark, large and faint, under the text of **every** page, so anyone holding a single sheet sees at a glance, from a
+distance, whose it is. The footer says the same thing up close (Christopher, Dec 22, 2026: "the watermarks shall be on
+every page just like our footers").
+
+- **One file turns it on:** `assets/<owner>-watermark.svg` (`.png` works too), in the repository that prints. With no
+  such file, every page prints exactly as it did before.
+- **What the file is:** a copy of a mark the home already owns, on a clear ground, never redrawn and never recoloured. An
+  SVG is best. A PNG looks right at 512 pixels or more and must stay under 90,000 bytes, because it travels inside one
+  command-line argument; over that, the script stops and says so. It gets a row in `assets/PROVENANCE.md`.
+- **Size and place:** the script sets both. 5.2 inches, whole, in the middle of the page, Letter or A4.
+- **Strength:** a tenth (`opacity: .1`). The first trial, at 7 %, was fainter than a sheet seen from a distance needs.
+  At 10 % the mark is plain at thumbnail size and in grey, and body text (`#111`) on the darkest part of a solid black mark would still stand at 15:1.
+- **It sits under the text.** Table rows and code blocks, which md-to-pdf paints white or pale grey, turn see-through so
+  the mark shows on a page that is one long table. Diagrams are drawn on a clear ground for the same reason
+  (`MERMAID_GROUND`). Quotes and table heads keep their tint, and photographs and screenshots stay clean.
+- **What never goes in a watermark:** a person's name, an address, an email, a date, a word such as "confidential", or
+  anything private. It is a home's mark and nothing else.
+- **How it is wired:** `scripts/pdf-footer.sh --watermark` prints the CSS, or nothing. The render script and the `pdf.yml`
+  workflow put it at the end of md-to-pdf's own `--css`:
+
+```sh
+WATERMARK="$(sh scripts/pdf-footer.sh --watermark)"
+export MERMAID_GROUND="${WATERMARK:+transparent}"
+md-to-pdf page.md --css "$CSS$WATERMARK" --pdf-options "$(sh scripts/pdf-footer.sh Letter 18mm 16mm)" </dev/null
+```
+
+- **Why it is CSS and not part of the footer:** a `position: fixed` picture prints again on every page. An absolute one
+  prints on the first page only. A picture in the header template prints on every page too, but on top of the words.
+
+Older PDFs take it the next time they are printed.
+
 ## Decks (Marp)
 
 `proposals/decks/*.marp.md` follow the same family: title slide and H1 in the primary on a dark ground, H2 in a
@@ -154,4 +188,4 @@ Pick a family no neighbour uses (the table is the register), add the row here wi
 in that repo's render script, retone its icons, use the badge recipe above in its `_template/README.md`, and keep a copy
 of its main favicon at `assets/<owner>-favicon.svg` in each repository that prints ([the footer](#the-footer-on-every-printed-page)).
 
-<sub>Register started 2026-10-29; four shades, the lab accent and rainbow the same night; Oct 30: Psanctuary Church moved to blue, O-R-G took emerald, child folders per site repo (`<proposals>/<repo>/NNN-…`) with the tone chosen by folder; Nov 5: maroon on navy and Phosphor for what is drasticstatic's own, electric blue retired, the register drawn in swatches. Dec 2: vermilion for MarketAthlete, the first family in the gap between maroon (hue 345) and amber (hue 32). Dec 7: the footer on every printed page (Christopher, Dec 4: the favicon in the footer; Dec 6: the owner first; Dec 7: every organisation's own main favicon). Related: [`README.md`](README.md) (the template), [`../walkthroughs/MARKDOWN-BESIDE-PDF.md`](../walkthroughs/MARKDOWN-BESIDE-PDF.md) (why every PDF ships with its markdown).</sub>
+<sub>Register started 2026-10-29; four shades, the lab accent and rainbow the same night; Oct 30: Psanctuary Church moved to blue, O-R-G took emerald, child folders per site repo (`<proposals>/<repo>/NNN-…`) with the tone chosen by folder; Nov 5: maroon on navy and Phosphor for what is drasticstatic's own, electric blue retired, the register drawn in swatches. Dec 2: vermilion for MarketAthlete, the first family in the gap between maroon (hue 345) and amber (hue 32). Dec 7: the footer on every printed page (Christopher, Dec 4: the favicon in the footer; Dec 6: the owner first; Dec 7: every organisation's own main favicon). Dec 22: the watermark on every printed page. Related: [`README.md`](README.md) (the template), [`../walkthroughs/MARKDOWN-BESIDE-PDF.md`](../walkthroughs/MARKDOWN-BESIDE-PDF.md) (why every PDF ships with its markdown).</sub>
