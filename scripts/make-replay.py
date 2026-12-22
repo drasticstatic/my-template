@@ -10,10 +10,16 @@ banner and constellation the home's profile shows, each with a real "Play it aga
     ... --extra "banner.svg|Its name|its alt text|where it sits"                 # a banner the profile does not show
     ... --into employees/index.html                                              # set it into one of the site's own pages
     ... --next --out src/app/replay                                              # a built Next.js site: its own page
+    ... --next --out src/app/replay --files public/assets/replay                 # the same, its pictures kept as files
 
 What it promises:
   * Nothing is loaded from elsewhere. Every picture is written into the page itself; a replay makes a fresh copy of the
     picture in the browser (a blob: address), which is what restarts an SVG's motion inside an <img>.
+  * With --files FOLDER (only with --next) the pictures are files of the site instead, copied byte for byte under their
+    own names into FOLDER, a folder inside the site's public/ (public/assets/replay is served at /assets/replay/). The
+    page then holds their addresses, and a button fetches the file from the site itself to make its fresh copy. Use it
+    for a large picture, or one that carries its own fonts: the public-lane scanner allows an embedded font in a file
+    under assets/, not in the page's source. It takes a site served from the root of its address.
   * Keyboard alone reaches every button; each says what happened in a polite live region.
   * Reduced motion: the pictures show finished and hold still, the page says why in one line, and a button says so
     instead of playing. Without script the buttons stay hidden and the page says that reloading plays them again.
@@ -186,6 +192,8 @@ SAYS = {
         "saidCalm": "Shown finished: your device asks for less motion, so the picture holds still.",
         "saidPlay": "Playing from the start.",
         "note": "Nothing on this page is fetched from elsewhere: every picture is written into the page itself.",
+        "noteFiles": "Nothing on this page is fetched from elsewhere: every picture is a file of this site.",
+        "saidLost": "The picture could not be fetched again. Reloading the page plays it from the start.",
         "noscript": "The buttons need the page's small script. Without it, reloading the page plays every picture again.",
         "how": lambda kind, every: {"again": f"on GitHub it plays once, then again by itself {mb.every_words(every)}", "loops": "on GitHub it moves without end", "once": "on GitHub it plays once"}[kind],
         "names": {}, "places": {},
@@ -199,6 +207,8 @@ SAYS = {
         "saidCalm": "Se muestra terminada: tu dispositivo pide menos movimiento, así que la imagen queda quieta.",
         "saidPlay": "Reproduciendo desde el principio.",
         "note": "Nada en esta página se trae de otro sitio: cada imagen está escrita en la página misma.",
+        "noteFiles": "Nada en esta página se trae de otro sitio: cada imagen es un archivo de este sitio.",
+        "saidLost": "No se pudo volver a traer la imagen. Al recargar la página se reproduce desde el principio.",
         "noscript": "Los botones necesitan el pequeño script de la página. Sin él, al recargar la página se reproducen todas las imágenes otra vez.",
         "how": lambda kind, every: {"again": f"en GitHub se reproduce una vez y luego otra vez sola, {every_es(every)}", "loops": "en GitHub se mueve sin fin", "once": "en GitHub se reproduce una vez"}[kind],
         "names": {"The banner": "El banner", "The constellation": "La constelación"},
@@ -208,18 +218,21 @@ SAYS = {
 }
 
 
-def facts(s, every, langs=("en",)):
+def facts(s, every, langs=("en",), at=None):
     """What a picture is, for any way out: its addresses, its shape, and, in each language, its name, where it sits and
-    how it moves on GitHub."""
+    how it moves on GitHub. With `at`, its addresses are files of the site there; without, the picture itself."""
     text = s["light"].read_text(encoding="utf-8")
     box = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
     w, h = (round(float(box.group(1))), round(float(box.group(2)))) if box else (1200, 260)
     kind = motion(text)
-    dark = data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True) if s.get("dark") else None
+    if at:
+        light, dark = at + quote(s["light"].name), at + quote(s["dark"].name) if s.get("dark") else None
+    else:
+        light, dark = data_uri(text), data_uri(s["dark"].read_text(encoding="utf-8"), srcset=True) if s.get("dark") else None
     return {"name": {k: SAYS[k]["names"].get(s["name"], s["name"]) for k in langs},
             "where": {k: SAYS[k]["places"].get(s["where"], s["where"]) for k in langs},
             "how": {k: SAYS[k]["how"](kind, every) for k in langs},
-            "alt": s["alt"], "altLang": "en", "width": w, "height": h, "light": data_uri(text), "dark": dark}
+            "alt": s["alt"], "altLang": "en", "width": w, "height": h, "light": light, "dark": dark}
 
 
 NEXT_REPLAY = """"use client";
@@ -299,6 +312,62 @@ export default function Replay({ lang }: { lang: Lang }) {
 }
 """
 
+def changed(text, *pairs):
+    """The text with each piece replaced once. A piece that is not there stops the run: the two would have drifted apart."""
+    for old, new in pairs:
+        if text.count(old) != 1:
+            sys.exit(f"make-replay: the page's own template no longer holds: {old[:60]}")
+        text = text.replace(old, new)
+    return text
+
+
+# Pictures kept as files (--files): scenes.ts holds their addresses, and a button fetches the file from the site itself.
+NEXT_REPLAY_FILES = changed(
+    NEXT_REPLAY,
+    ("blob: address) of the picture written into scenes.ts. Nothing is fetched. With reduced motion a button says why it\n   does not play.",
+     "blob: address) of the picture, from this site's own file (scenes.ts has its address). Nothing is fetched from\n   elsewhere. With reduced motion a button says why it does not play."),
+    ("""function fresh(uri: string) {
+  return URL.createObjectURL(new Blob([decodeURIComponent(uri.slice(uri.indexOf(",") + 1))], { type: "image/svg+xml" }));
+}""", """async function fresh(file: string) {
+  const res = await fetch(file);
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  return URL.createObjectURL(new Blob([await res.text()], { type: "image/svg+xml" }));
+}"""),
+    ("  function play(i: number) {", "  async function play(i: number) {"),
+    ("""    setMade((all) => all.map((x, k) => (k === i ? { light: fresh(sc.light), dark: sc.dark ? fresh(sc.dark) : null } : x)));
+    say(w.saidPlay);
+""", """    try {
+      const [light, dark] = await Promise.all([fresh(sc.light), sc.dark ? fresh(sc.dark) : null]);
+      setMade((all) => all.map((x, k) => (k === i ? { light, dark } : x)));
+    } catch {
+      return say(w.saidLost);
+    }
+    say(w.saidPlay);
+"""),
+    ("onClick={() => play(i)}", "onClick={() => void play(i)}"),
+)
+
+# A dark version written into the page: a data: address holds a comma, and a site's link check may read a comma in a srcset
+# as the end of the address. So the two are plain pictures, and replay.css shows the one that fits the device.
+NEXT_REPLAY_DARK = changed(
+    NEXT_REPLAY,
+    ("""            <picture key={m ? m.light : "first"}>
+              {sc.dark ? <source media="(prefers-color-scheme: dark)" srcSet={m?.dark ?? sc.dark} /> : null}
+              <img src={m?.light ?? sc.light} alt={sc.alt} lang={sc.altLang === lang ? undefined : sc.altLang} width={sc.width} height={sc.height} decoding="async" />
+            </picture>
+""", """            <div key={m ? m.light : "first"} data-both={sc.dark ? true : undefined}>
+              {[m?.light ?? sc.light, m?.dark ?? sc.dark].map((src, k) =>
+                // eslint-disable-next-line @next/next/no-img-element -- the picture is written into the page
+                src ? <img key={k} src={src} alt={sc.alt} lang={sc.altLang === lang ? undefined : sc.altLang} width={sc.width} height={sc.height} decoding="async" /> : null,
+              )}
+            </div>
+"""),
+)
+NEXT_STYLE_DARK = """/* A picture with a light and a dark version: only the one for the device's scheme is shown, or read out. */
+.replay .replay-scene [data-both]>img:last-child{display:none}
+@media (prefers-color-scheme: dark){.replay .replay-scene [data-both]>img:first-child{display:none}.replay .replay-scene [data-both]>img:last-child{display:block}}
+"""
+
 NEXT_PAGE = """/* The replay page%(which)s: every picture on this home's GitHub page, each with a button that plays it again. A
    README allows no button, so the profile links here. Written by my-template's scripts/make-replay.py; run it again
    rather than editing. The title is written whole, so it names the page on any site, with or without a title template. */
@@ -341,23 +410,41 @@ NEXT_STYLE = """/* The replay page's own look, scoped to .replay. It takes its w
 """
 
 
-def write_next(folder, home, kicker, scenes, every, style, twins=()):
+def write_next(folder, home, kicker, scenes, every, style, twins=(), files=None):
     """A built (Next.js) site: the page, its section and buttons, its look, and the pictures as data, in
     src/app/replay/. For each twin language (es), a page at src/app/<lang>/replay/ in that language, both naming each
-    other as their language twins."""
+    other as their language twins. With `files`, a folder inside the site's public/, the pictures are copied there and
+    the page holds only their addresses."""
     import json
+    at = None
+    if files:
+        parts = files.parts
+        if "public" not in parts or parts[-1] == "public":
+            sys.exit("make-replay: --files takes a folder inside the site's public/, for example public/assets/replay")
+        at = "/" + "/".join(parts[len(parts) - parts[::-1].index("public"):]) + "/"
+        files.mkdir(parents=True, exist_ok=True)
+        put = {}
+        for f in (s[k] for s in scenes for k in ("light", "dark") if s.get(k)):
+            if put.setdefault(f.name, f.read_bytes()) != f.read_bytes():
+                sys.exit(f"make-replay: two different pictures are named {f.name}; --files keeps each under its own name")
+        for name, data in put.items():
+            (files / name).write_bytes(data)
+    paired = not files and any(s.get("dark") for s in scenes)
     langs = ("en",) + tuple(twins)
     folder.mkdir(parents=True, exist_ok=True)
     data = {"home": kicker or home,
             "langs": {k: {"title": SAYS[k]["title"], "button": SAYS[k]["button"], "lede": SAYS[k]["lede"](home, len(scenes)),
                           "description": SAYS[k]["description"](home), "calm": SAYS[k]["calm"], "saidCalm": SAYS[k]["saidCalm"],
-                          "saidPlay": SAYS[k]["saidPlay"], "note": SAYS[k]["note"], "noscript": SAYS[k]["noscript"]} for k in langs},
-            "scenes": [facts(s, every, langs) for s in scenes]}
+                          "saidPlay": SAYS[k]["saidPlay"], "note": SAYS[k]["noteFiles" if files else "note"], "noscript": SAYS[k]["noscript"],
+                          **({"saidLost": SAYS[k]["saidLost"]} if files else {})} for k in langs},
+            "scenes": [facts(s, every, langs, at) for s in scenes]}
     head = ("/* The pictures on this home's GitHub page, written into the page, and the page's words in each language. Written\n"
             "   by my-template's scripts/make-replay.py from the profile README; run it again rather than editing. */\nexport const replay = ")
+    if files:
+        head = head.replace("written into the page, and the page's words", "files of this site, and the page's words", 1)
     (folder / "scenes.ts").write_text(head + json.dumps(data, ensure_ascii=False, indent=2) + " as const;\n\nexport type Lang = keyof typeof replay.langs;\n", encoding="utf-8")
-    (folder / "Replay.tsx").write_text(NEXT_REPLAY, encoding="utf-8")
-    (folder / "replay.css").write_text(NEXT_STYLE % style, encoding="utf-8")
+    (folder / "Replay.tsx").write_text(NEXT_REPLAY_FILES if files else NEXT_REPLAY_DARK if paired else NEXT_REPLAY, encoding="utf-8")
+    (folder / "replay.css").write_text(NEXT_STYLE % style + (NEXT_STYLE_DARK if paired else ""), encoding="utf-8")
 
     def alternates(lang):
         if not twins:
@@ -475,11 +562,14 @@ def main():
     ap.add_argument("--fragment", action="store_true", help="write only the section and its style")
     ap.add_argument("--next", action="store_true", help="a built Next.js site: --out is the folder src/app/replay/ (page, buttons, look, pictures)")
     ap.add_argument("--twin", action="append", default=[], choices=["es"], help="with --next: the same page in another language the site has, at src/app/<lang>/replay/")
+    ap.add_argument("--files", metavar="FOLDER", help="with --next: keep the pictures as files in this folder inside the site's public/, instead of writing them into the page")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     shades = tuple(x.strip().lstrip("#").lower() for x in a.palette.split(","))
     if len(shades) != 4 or not all(re.fullmatch(r"[0-9a-f]{6}", x) for x in shades):
         ap.error("--palette takes four hex colours: deep,mid,primary,tint")
+    if a.files and not a.next:
+        ap.error("--files goes with --next")
     scenes = [s for p in a.profile for s in scenes_from(Path(p).expanduser())]
     for e in a.extra:
         f, name, alt, where = (e.split("|") + ["", "", ""])[:4]
@@ -496,7 +586,7 @@ def main():
                     sys.exit(f"make-replay: {s[k]} fails the banner check: {bad}")
     style = tones(shades)
     if a.next:
-        size = write_next(Path(a.out), a.home, a.kicker or a.home, scenes, a.again, style, a.twin)
+        size = write_next(Path(a.out), a.home, a.kicker or a.home, scenes, a.again, style, a.twin, Path(a.files) if a.files else None)
         print(f"{a.out}: {len(scenes)} picture{'s' if len(scenes) != 1 else ''}, {size / 1024:.1f} KB in {4 + len(a.twin)} files")
         return 0
     frag = fragment(a.home, scenes, a.again, a.kicker or a.home)
