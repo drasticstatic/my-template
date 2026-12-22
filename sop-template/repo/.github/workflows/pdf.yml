@@ -15,6 +15,7 @@ name: Render procedures to PDF
 #   Taylor'd magenta    ec4899 9d174d be185d fce7f3
 # The footer on every page (owner's favicon and "<owner> · <repository>", page N of M, the time printed) comes from
 # scripts/pdf-footer.sh, as in my-template/proposals-template/TONES.md. Standard input is closed (</dev/null): md-to-pdf waits for it otherwise.
+# The same script, asked --watermark, prints the CSS for the home's watermark under every page (assets/<owner>-watermark.svg), or nothing without one.
 env:
   TONE_PRIMARY: d9a441   # rules under H2, horizontal rules, links
   TONE_DEEP: "334155"    # H1 and H2 text, table-head text
@@ -46,6 +47,8 @@ jobs:
       - name: Render each procedure (accordions opened for print, Mermaid drawn as SVG)
         run: |
           accent="${TONE_ACCENT:-$TONE_PRIMARY}"
+          WATERMARK="$(sh scripts/pdf-footer.sh --watermark)"
+          export MERMAID_GROUND="${WATERMARK:+transparent}"   # diagrams on a clear ground, so the watermark shows through
           css="body{font-family:Helvetica,Arial,sans-serif} img{display:inline-block !important;vertical-align:-3px;margin:0 3px} h1{color:#$TONE_DEEP} h2{color:#$TONE_DEEP;border-bottom:2px solid #$TONE_PRIMARY;padding-bottom:4px} h3,h4{color:#$TONE_MID} a{color:#$accent} blockquote{border-left:4px solid #$accent;background:#$TONE_TINT;padding:6px 14px;margin-left:0} th{background:#$TONE_TINT;color:#$TONE_DEEP} details>summary{font-weight:600;color:#$TONE_MID} hr{border:0;border-top:1px solid #$TONE_PRIMARY;opacity:.45} pre{background:#f8fafc;border:1px solid #e2e8f0;padding:8px 10px;white-space:pre-wrap} code{font-size:.92em} img[src*=_print-]{display:block !important;max-width:100% !important;height:auto !important;margin:10px auto !important}"
           shopt -s nullglob
           for f in */SOP-*.md tutorials/*.md; do
@@ -60,7 +63,7 @@ jobs:
             rm -f "$dept/_print.src.md"
             npx -y md-to-pdf@5 "$dept/_print.md" \
               --basedir . \
-              --css "$css" \
+              --css "$css$WATERMARK" \
               --launch-options '{"args":["--no-sandbox"]}' \
               --pdf-options "$(sh scripts/pdf-footer.sh Letter 18mm 16mm)" </dev/null
             mv "$dept/_print.pdf" "pdf/$dept/$base.pdf"
