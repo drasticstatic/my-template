@@ -11,6 +11,7 @@
 #   Actions as a trusted publisher; 12.0.0 has no preinstall/install/postinstall script. Its one peer, puppeteer, has a
 #   postinstall that downloads Chrome; PUPPETEER_SKIP_DOWNLOAD=1 skips it when a Chrome is already installed (locally).
 # Diagram colours follow the same four tone shades as the PDF (TONE_* variables, bare hex, no #).
+# MERMAID_GROUND=transparent leaves the ground clear, so a watermark under the page shows (pdf-footer.sh --watermark); else white.
 # Override the command with MMDC=... (an installed copy, when the npm registry stalls: SOP-IT-001).
 set -eu
 in="${1:?usage: mermaid-prerender.sh IN.md OUT.md}"; out="${2:?usage: mermaid-prerender.sh IN.md OUT.md}"
@@ -27,6 +28,6 @@ printf '{"args":["--no-sandbox"]}\n' > "$cfgdir/puppeteer.json"
 cat > "$cfgdir/mermaid.json" <<EOF
 {"theme":"base","themeVariables":{"fontFamily":"Helvetica, Arial, sans-serif","primaryColor":"#$TONE_TINT","primaryBorderColor":"#$TONE_PRIMARY","primaryTextColor":"#$TONE_DEEP","secondaryColor":"#ffffff","tertiaryColor":"#f8fafc","lineColor":"#$TONE_MID","clusterBkg":"#f8fafc","clusterBorder":"#$TONE_PRIMARY","edgeLabelBackground":"#ffffff","noteBkgColor":"#$TONE_TINT","noteBorderColor":"#$TONE_MID"},"flowchart":{"htmlLabels":false,"useMaxWidth":false},"sequence":{"useMaxWidth":false},"gitGraph":{"useMaxWidth":false},"timeline":{"useMaxWidth":false},"gantt":{"useMaxWidth":false}}
 EOF
-$MMDC -q -i "$src" -o "$out" -e svg -b white -c "$cfgdir/mermaid.json" -p "$cfgdir/puppeteer.json"
+$MMDC -q -i "$src" -o "$out" -e svg -b "${MERMAID_GROUND:-white}" -c "$cfgdir/mermaid.json" -p "$cfgdir/puppeteer.json"
 grep -q '^```mermaid' "$out" && { echo "mermaid-prerender: a block was left unrendered in $out" >&2; exit 1; }
 exit 0

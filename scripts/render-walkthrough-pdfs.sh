@@ -22,6 +22,8 @@ set -eu
 # 2. The footer, one for every page: left the owner's main favicon and "<owner> · <repository>", centre "page N of M", right the
 #    time printed, in ET. scripts/pdf-footer.sh writes it: the same file in every printing repository, and a pdf.yml that prints
 #    asks it too. The convention is in my-template/proposals-template/TONES.md, "The footer on every printed page".
+#    The same script, asked --watermark, prints the CSS for the home's watermark under every page, or nothing where the repository
+#    keeps no assets/<owner>-watermark.svg ("The watermark on every printed page", same file).
 # 3. --force-prefers-reduced-motion: the animated SVG banners print finished, not at frame 0 (a half-drawn banner, Dec 5, 2026).
 # 4. One render gets 150 seconds; a stalled one is stopped and run once more.
 # 5. Standard input is closed (</dev/null). md-to-pdf waits for its input to end whenever that is not a terminal, so a render
@@ -35,6 +37,7 @@ FOOTER_SH="$(cd "$(dirname "$0")" && pwd)/pdf-footer.sh"
 footer_pdf_options () { # $1 paper format, $2 top/bottom margin, $3 side margin (CSS lengths): prints the --pdf-options JSON
   TONE_DEEP="${TONE_DEEP:-}" sh "$FOOTER_SH" "$@"
 }
+watermark_css () { sh "$FOOTER_SH" --watermark; } # goes at the end of --css, with no space before it
 run_md2pdf () { # md-to-pdf's own arguments; stops a render that sits idle for 150 s and runs it once more
   perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null || { echo "render stalled or failed; trying once more" >&2; perl -e 'alarm 150; exec @ARGV' $MD2PDF "$@" </dev/null; }
 }
@@ -50,6 +53,8 @@ if [ "$(uname)" = Darwin ]; then
 fi
 cd "$(dirname "$0")/.."   # the repository root: md-to-pdf serves it, so ../sop-template/... resolves from walkthroughs/
 PDF_OPTIONS="$(footer_pdf_options Letter 18mm 16mm)"
+WATERMARK="$(watermark_css)"
+export MERMAID_GROUND="${WATERMARK:+transparent}"   # diagrams on a clear ground, so the watermark shows through
 PRERENDER="sop-template/repo/scripts/mermaid-prerender.sh"
 DIR="walkthroughs"
 
@@ -63,7 +68,7 @@ render () { # $1 = NAME, for example SECURE-TWO-FACTOR
       "$DIR/$1.md" > "$DIR/_print.src.md"
   sh "$PRERENDER" "$DIR/_print.src.md" "$DIR/_print.md"
   rm -f "$DIR/_print.src.md"
-  run_md2pdf "$DIR/_print.md" --basedir . --css "$CSS" --launch-options "$LAUNCH_OPTIONS" --pdf-options "$PDF_OPTIONS"
+  run_md2pdf "$DIR/_print.md" --basedir . --css "$CSS$WATERMARK" --launch-options "$LAUNCH_OPTIONS" --pdf-options "$PDF_OPTIONS"
   mv "$DIR/_print.pdf" "$out"; rm -f "$DIR/_print.md" "$DIR"/_print-*.svg; echo "$out"
 }
 
