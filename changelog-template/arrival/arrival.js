@@ -167,12 +167,21 @@
  *   The drawer's fine print says "For this visit only" after "no", as the splash's does.
  *   v1.7.1 (2026-12-14): the welcome guide's last page offers "Choose how you arrive" too, beside the line
  *   saying where Welcome is, so a reader who finishes the tour meets it again.
+ *
+ * Wave 12 (v1.8, 2026-12-24), a donate window beside the donate page; additive, so a v1.7 org.js keeps working:
+ *   A page and a window   an org with ARRIVAL.donate has both. A plain press on the Donate link in the foot of any
+ *                         page opens the donate page's own words over that page: <arrival-donate>, drawn by the same
+ *                         function from the same ARRIVAL.donate, so the two cannot differ. The link stays a real link
+ *                         to the page, for no JavaScript and for a new tab. Any [data-arrival-open="donate"] element
+ *                         and Arrival.open("donate") open it too. donate: { window: false } leaves only the page; an
+ *                         object there means the site carries a window file of its own, and the kit stands back. A
+ *                         press that opens a wallet goes to the page: a wallet's own window can't stand over a dialog.
  */
 (function () {
   "use strict";
   if (window.Arrival) return;
 
-  var VERSION = "1.7.1";
+  var VERSION = "1.8.0";
   // v1.7: the welcome round. A visitor whose stored round is older has seen no welcome yet, so each site's
   // welcome opens once more, then is remembered as before. Raise it to show every welcome once more again.
   var ROUND = 2;
@@ -3111,6 +3120,29 @@
        url?, kind?, since?, note? }] }, people who opted in to be named, nobody else. The crypto
        slot stays empty until a wallet module fills [data-arr-wallet-slot]; it never shows an
        address on its own. */
+  // v1.8: the same words as a window. The donate page's address is the one the footer's Donate leads to.
+  // An object there is the words of a site's own window file, which some homes had first: the kit then stands back.
+  var hasDonateWindow = !!C.donate && C.donate.window !== false && !(C.donate.window && typeof C.donate.window === "object");
+  var donateEl = null;
+  function donateHref() {
+    var d = essentials().filter(function (x) { return x.id === "donate"; })[0];
+    return (d && d.href) || (C.donate && C.donate.href) || (PORTAL && PORTAL + "donate/") || "";
+  }
+  // On the donate page itself the words are already there, so its links stay plain links.
+  function donateOpens() {
+    if (!hasDonateWindow) return false;
+    var page = doc.querySelector("arrival-donate");
+    return !page || (donateEl && donateEl.contains(page));
+  }
+  function openDonate() {
+    if (!donateOpens()) return;
+    if (!donateEl) {
+      donateEl = makeDialog("arr-modal arr-donate-window", "arr-donate-title");
+      donateEl.innerHTML = panel(modalHead(C.donate.title || W.donate, W.donateNote, "arr-donate-title") + "<div data-arr-donate-words></div>", "arr-modal-panel");
+      renderDonate(donateEl.querySelector("[data-arr-donate-words]"));
+    }
+    show(donateEl, donateEl.querySelector("[data-arr-close]"));
+  }
   var KINDS = { gift: ["kindGift", "gift"], sponsor: ["kindSponsor", "handshake"], time: ["kindTime", "hand-heart"], "in-kind": ["kindInKind", "package"], founding: ["kindFounding", "plant"] };
 
   /* ── v1.3 · give with crypto: the section, drawn at first paint ──────────────────────────
@@ -3761,6 +3793,7 @@
     if (pal && !pal.open) { pal.remove(); pal = null; }
     if (contactEl && !contactEl.open) { contactEl.remove(); contactEl = null; }
     if (communityEl && !communityEl.open) { communityEl.remove(); communityEl = null; }
+    if (donateEl && !donateEl.open) { donateEl.remove(); donateEl = null; }
     var strips = doc.querySelectorAll("[data-arr-strip]");
     for (var k = 0; k < strips.length; k++) {
       var label = strips[k].getAttribute("data-arr-strip") === "l" ? W.scrollLeft : W.scrollRight;
@@ -4048,6 +4081,7 @@
   function canOpen(what) {
     if (what === "contact") return hasContact;
     if (what === "community") return hasCommunity;
+    if (what === "donate") return donateOpens();
     return true;
   }
   doc.addEventListener("click", function (e) {
@@ -4066,6 +4100,11 @@
       var gsec = b.closest("[data-arr-give]") || doc.querySelector("[data-arr-give]");
       if (gsec) {
         e.preventDefault();
+        // v1.8: a wallet's own window can't stand over the donate window, so that step is taken on the page.
+        if (donateEl && donateEl.contains(gsec) && /^(connect|send)$/.test(b.getAttribute("data-give")) && donateHref()) {
+          location.href = donateHref();
+          return;
+        }
         giveClick(gsec, b);
         return;
       }
@@ -4101,7 +4140,10 @@
     var a = t.closest("a[href]");
     if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !a.closest(".arr-dialog") && !a.hasAttribute("data-arrival-open") && !a.hasAttribute("data-arr-direct")) {
       var via = interceptOf(a);
+      // v1.8: Donate, in the foot of a page (the kit's footer or the site's own), opens the window.
+      if (!via && hasDonateWindow && a.closest("arrival-footer, footer") && donateHref() && normUrl(a.getAttribute("href")) === normUrl(donateHref())) via = "donate";
       if (via && canOpen(via)) {
+        if (via === "donate") a.focus({ preventScroll: true }); // Safari doesn't focus a link on a press
         e.preventDefault();
         closeDrawers(false);
         open(via);
@@ -4286,6 +4328,7 @@
     else if (what === "copy") copyLink();
     else if (what === "contact") openContact();
     else if (what === "community") openCommunity();
+    else if (what === "donate") openDonate(); // v1.8
   }
   function close() {
     stack.slice().forEach(function (d) { hide(d); });

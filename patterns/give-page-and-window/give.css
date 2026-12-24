@@ -1,0 +1,37 @@
+/*! A give page and a window · my-template patterns/give-page-and-window · v1.0.0
+ *
+ * Copy this file unchanged. A site gives it its own look by setting these in its own stylesheet, once for each scheme:
+ *   --give-bg  the window's ground     --give-ink  its words        --give-soft  quieter words
+ *   --give-rule  lines and borders     --give-accent  links         --give-focus  the focus ring
+ *   --give-radius  corners             --give-heading  the headings' type      --give-backdrop  behind the window
+ * Nothing here moves, so a visitor who asked for less motion sees the same.
+ */
+.give { max-width: 40rem; }
+.give p { margin: 0 0 .7rem; }
+.give-lead { font-size: 1.1rem; color: var(--give-soft, inherit); }
+.give-part { margin: 1.8rem 0 0; }
+.give-part .give-h { display: block; margin: 0 0 .5rem; font-size: 1.4rem; }
+.give-part .give-name { display: block; margin: 0 0 .15rem; font-size: 1.05rem; }
+.give-steps { margin: 0 0 .7rem; padding-left: 1.4rem; }
+.give-steps li { margin: 0 0 .4rem; }
+.give-quote { margin: 0 0 .7rem; padding-left: .9rem; border-left: 3px solid var(--give-rule, currentColor); }
+.give-ways { list-style: none; margin: 1rem 0 0; padding: 0; }
+.give-ways li { margin: 0; padding: .8rem 0; border-top: 1px solid var(--give-rule, currentColor); }
+.give-ways li p { margin: 0 0 .3rem; }
+.give-go { display: inline-block; padding: .55rem 0; font-weight: 700; color: var(--give-accent, LinkText); }
+.give .give-source { font-size: .88rem; color: var(--give-soft, inherit); }
+.give-kept { padding: .9rem 1rem; border: 2px dashed var(--give-rule, currentColor); border-radius: var(--give-radius, 8px); }
+.give .give-foot { margin: 1.8rem 0 0; padding-top: .8rem; border-top: 1px solid var(--give-rule, currentColor); font-size: .93rem; color: var(--give-soft, inherit); }
+
+.give-window { box-sizing: border-box; width: min(44rem, calc(100vw - 24px)); max-height: min(88vh, 52rem); margin: auto;
+  padding: 0 1.4rem 1.4rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--give-rule, GrayText);
+  border-radius: var(--give-radius, 8px); background: var(--give-bg, Canvas); color: var(--give-ink, CanvasText); }
+.give-window::backdrop { background: var(--give-backdrop, rgba(0, 0, 0, .5)); }
+.give-window-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: 0 -1.4rem 1rem; padding: 1rem 1.4rem .8rem; background: var(--give-bg, Canvas); border-bottom: 1px solid var(--give-rule, GrayText); }
+.give-window-head h2 { display: block; margin: 0; font-size: 1.5rem; }
+.give-window .give { max-width: none; }
+.give-close { flex: none; min-height: 44px; padding: .4rem 1rem; border: 1px solid var(--give-rule, GrayText);
+  border-radius: var(--give-radius, 8px); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.give-window a:focus-visible, .give-close:focus-visible { outline: 3px solid var(--give-focus, Highlight); outline-offset: 2px; }
+html:has(.give-window[open]) { overflow: hidden; }

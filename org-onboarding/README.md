@@ -46,6 +46,13 @@ plain-words table. Keep it in `.github-private`, not a site repo, so every helpe
 leave a short "this has moved" page at any old address. The connector must reach `.github-private`
 for the helper to read it.
 
+## Every home's site: a give page and a window
+
+Every home's front site gets both, from one data file, and the same rule before anything else: a way to give is shown
+only if its owner publishes it on a public page of their own; where none is published, the place is kept and never reads
+as an ask. A site with the arrival kit has both from [kit 1.8](../changelog-template/README.md); any other site takes them
+from [`patterns/give-page-and-window/`](../patterns/give-page-and-window/README.md).
+
 ## Every new repository: merge commits only
 
 GitHub starts every new repository with squash and rebase merging allowed, and has no organisation-wide default

@@ -13,7 +13,7 @@
 - Octagon Religious Research Group
 - Psanctuary and Psanctuary Church
 
-**Kit version:** 1.7.1.
+**Kit version:** 1.8.0.
 
 ---
 
@@ -29,7 +29,7 @@
 | 📖 | **Reading mode**, **what's new since your last visit**, and **the ledger**: a calm record of public commits, labelled by priority and by which AI helped | `arrival/ledger/` |
 | 🌠 | **A star chart** of every site in the family, and designed **social cards** for each entry | `arrival/astro/`, `arrival/og/` |
 | 💛 | **Give, gently:** crypto giving through Reown with a QR for phones, receipts and tax notes, and a pledge of support. Nothing appears until an org has real addresses | `arrival/give/`, `arrival/pledge/` |
-| 🦶 | **One footer everywhere**, with Donate and the welcome guide always present | `arrival/arrival.css` |
+| 🦶 | **One footer everywhere**, with Donate and the welcome guide always present. From 1.8, Donate opens the donate page's words as a window | `arrival/arrival.css` |
 | 🍪 | **What the site remembers:** the small cookie at the bottom left of every page of your site opens a card that lists everything the site keeps on a visitor's device, and one button that asks it to keep nothing. With a browser's Global Privacy Control switched on, a site built this way stores nothing. From kit 1.6 the kit obeys that answer, and each site's welcome opens on its own first visit. From 1.7, **Welcome** in every footer, Menu and welcome guide opens "Choose how you arrive" again | [`patterns/the-cookie/`](../patterns/the-cookie/README.md), `arrival/arrival.js` |
 
 ## 🚀 Adopt it in five steps
@@ -177,6 +177,29 @@ the cookie's card. And every visitor meets each welcome once more, once, after 1
 - **Nothing new to configure.** Copy `arrival.js`, `arrival.css` and the four `i18n/*.js` packs (four new words each)
   unchanged. Every page that loads the kit from the portal by full URL gets 1.7 the moment the portal does.
 - `check-remembers.py` fails a site whose kit is older than 1.7.0.
+
+## 💛 A page and a window for giving (kit 1.8)
+
+**TL;DR:** an organisation that has a donate page has a donate window too. Donate, in the foot of every page, opens the
+page's own words over whatever a visitor is reading. Both come from one block, `ARRIVAL.donate` in `org.js`.
+
+**The rule, first.** A way to give is written only if its owner publishes it on a public page of their own, and a person
+has read that page and noted it with the day. No helper supplies, invents or guesses a wallet address, a payment handle,
+a payment link or a code. Where the owner publishes none, the place is kept and says so, and never reads as an ask.
+
+1. **They cannot differ.** One function draws the page (`<arrival-donate>`) and the window, from the same block.
+2. **The link stays a link.** Without JavaScript, or in a new tab, Donate opens the page. On the donate page it stays there.
+3. **The window** is the kit's own dialog: Tab stays inside, Escape and Close shut it, and the keyboard goes back to the
+   link. It keeps nothing.
+4. **A wallet** is opened on the page: *Connect a wallet*, pressed in the window, goes there first.
+5. **Nothing new to configure.** Copy `arrival.js` unchanged. `donate: { window: false }` leaves only the page. Any
+   element with `data-arrival-open="donate"` opens the window.
+6. **A home that has a window file of its own** (`give-window/give-window.js`, with its words in `donate.window`) keeps
+   it: the kit sees those words and stands back, so one press never opens two windows. To move to the kit's, take out
+   `donate.window` and the script tags together.
+
+**A home without the kit** (a business, or one person's site) gets the same pair from
+[`patterns/give-page-and-window/`](../patterns/give-page-and-window/README.md).
 
 ## 🐇 Down the rabbit hole
 

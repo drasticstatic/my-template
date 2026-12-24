@@ -1,0 +1,25 @@
+{
+  "_rule": "The rule, first: a way to give or to support is written here ONLY if the owner publishes it on a public page of their own, and a person has read that page and wrote down its address and the day. No helper supplies, invents or guesses a wallet address, a payment handle, a payment link or a code. Where the owner publishes none, the place is kept and says so. Nothing here reads as an ask. After a change: python3 -I give/write-give.py",
+  "owner_pages": ["https://example.org"],
+  "title": "Work with us, or simply give",
+  "lead": "How to work with Example, and a place kept for anyone who would simply like to give. Nothing is asked of anyone here.",
+  "parts": [
+    {
+      "title": "Work with us",
+      "ways": [
+        {
+          "name": "Tell us what you need",
+          "text": "Everything about a job happens on Example's own site.",
+          "label": "Example's contact page",
+          "href": "https://example.org/contact",
+          "read": { "page": "https://example.org/contact", "name": "Example's contact page", "day": "24 December 2026" }
+        }
+      ]
+    },
+    {
+      "title": "Simply give",
+      "kept": "Some people like to give without buying anything. Example publishes no way to do that. If it ever does, it goes here."
+    }
+  ],
+  "foot": "This site takes no payment and holds nothing."
+}

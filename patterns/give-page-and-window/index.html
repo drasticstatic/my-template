@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A give page: an example</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="give.css">
+<!-- give/write-give.py --check looks for "give/give.css" and "give/give.js" on each page of a real site. -->
+<style>
+  :root { color-scheme: light dark; --ground: #fff; --ink: #1d1d1f; --soft: #55555c; --line: #c9c9d1; --accent: #6b2140; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #16151a; --ink: #eeedf2; --soft: #b3b2bd; --line: #45434f; --accent: #f0a5c0; } }
+  body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; background: var(--ground); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  a { color: var(--accent); }
+  :root { --give-bg: var(--ground); --give-ink: var(--ink); --give-soft: var(--soft); --give-rule: var(--line); --give-accent: var(--accent); --give-focus: var(--accent); }
+</style>
+</head>
+<body>
+<main id="main">
+  <!-- give:start (written from give.json by write-give.py) -->
+  <h1 data-give-title>Work with us, or simply give</h1>
+  <div class="give" data-give-words>
+    <p class="give-lead">How to work with Example, and a place kept for anyone who would simply like to give. Nothing is asked of anyone here.</p>
+    <section class="give-part">
+      <h2 class="give-h">Work with us</h2>
+      <ul class="give-ways">
+        <li>
+          <h3 class="give-name">Tell us what you need</h3>
+          <p>Everything about a job happens on Example's own site.</p>
+          <a class="give-go" href="https://example.org/contact">Example's contact page</a>
+          <p class="give-source">Read on <a href="https://example.org/contact">Example's contact page</a>, <span class="give-day">24 December 2026</span>.</p>
+        </li>
+      </ul>
+    </section>
+    <section class="give-part">
+      <h2 class="give-h">Simply give</h2>
+      <p class="give-kept"><strong>Kept.</strong> Some people like to give without buying anything. Example publishes no way to do that. If it ever does, it goes here.</p>
+    </section>
+    <p class="give-foot">This site takes no payment and holds nothing.</p>
+  </div>
+  <!-- give:end -->
+</main>
+<footer><p><a href="./" data-give-open aria-current="page">Work with us, or give</a> · <a href="example.html">another page, where the same link opens the window</a></p></footer>
+<script src="give.js"></script>
+</body>
+</html>
