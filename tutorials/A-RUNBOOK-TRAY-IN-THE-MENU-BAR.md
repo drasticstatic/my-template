@@ -15,6 +15,12 @@
 
 </div>
 
+> [!WARNING]
+> **The tray has moved.** The copy in `scripts/runbook-tray/` that this page links to is retired and no longer updated
+> ([`MOVED.md`](../scripts/runbook-tray/MOVED.md)). The current public copy is
+> [`drasticstatic/runbook-tray-public`](https://github.com/drasticstatic/runbook-tray-public). The steps below were
+> written for the retired copy and have not been rewritten for the new one.
+
 > [!IMPORTANT]
 > **Built on Nov 13, 2026, and running on one Mac** (Apple silicon, macOS 15.4.1). It has not been tried on another
 > Mac or another macOS version. Its self-test passes there; run it on yours before you trust it (step 1).
