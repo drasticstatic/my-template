@@ -173,7 +173,8 @@
  *                         page opens the donate page's own words over that page: <arrival-donate>, drawn by the same
  *                         function from the same ARRIVAL.donate, so the two cannot differ. The link stays a real link
  *                         to the page, for no JavaScript and for a new tab. Any [data-arrival-open="donate"] element
- *                         and Arrival.open("donate") open it too. donate: { window: false } leaves only the page. A
+ *                         and Arrival.open("donate") open it too. donate: { window: false } leaves only the page; an
+ *                         object there means the site carries a window file of its own, and the kit stands back. A
  *                         press that opens a wallet goes to the page: a wallet's own window can't stand over a dialog.
  */
 (function () {
@@ -3120,7 +3121,8 @@
        slot stays empty until a wallet module fills [data-arr-wallet-slot]; it never shows an
        address on its own. */
   // v1.8: the same words as a window. The donate page's address is the one the footer's Donate leads to.
-  var hasDonateWindow = !!C.donate && C.donate.window !== false;
+  // An object there is the words of a site's own window file, which some homes had first: the kit then stands back.
+  var hasDonateWindow = !!C.donate && C.donate.window !== false && !(C.donate.window && typeof C.donate.window === "object");
   var donateEl = null;
   function donateHref() {
     var d = essentials().filter(function (x) { return x.id === "donate"; })[0];
@@ -4141,6 +4143,7 @@
       // v1.8: Donate, in the foot of a page (the kit's footer or the site's own), opens the window.
       if (!via && hasDonateWindow && a.closest("arrival-footer, footer") && donateHref() && normUrl(a.getAttribute("href")) === normUrl(donateHref())) via = "donate";
       if (via && canOpen(via)) {
+        if (via === "donate") a.focus({ preventScroll: true }); // Safari doesn't focus a link on a press
         e.preventDefault();
         closeDrawers(false);
         open(via);

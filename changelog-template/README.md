@@ -194,6 +194,9 @@ a payment link or a code. Where the owner publishes none, the place is kept and 
 4. **A wallet** is opened on the page: *Connect a wallet*, pressed in the window, goes there first.
 5. **Nothing new to configure.** Copy `arrival.js` unchanged. `donate: { window: false }` leaves only the page. Any
    element with `data-arrival-open="donate"` opens the window.
+6. **A home that has a window file of its own** (`give-window/give-window.js`, with its words in `donate.window`) keeps
+   it: the kit sees those words and stands back, so one press never opens two windows. To move to the kit's, take out
+   `donate.window` and the script tags together.
 
 **A home without the kit** (a business, or one person's site) gets the same pair from
 [`patterns/give-page-and-window/`](../patterns/give-page-and-window/README.md).

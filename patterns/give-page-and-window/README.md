@@ -46,7 +46,8 @@ review or promise the business has not published.
    every body: `<script src="/give/give.js"></script>`.
 3. Set the `--give-*` colours in the site's own stylesheet (the list is at the top of `give.css`).
 4. Read the owner's pages. Fill in `give.json`; list the owner's addresses under `owner_pages`.
-5. `python3 -I give/write-give.py`, then `python3 -I give/write-give.py --check`.
+5. If the site's `.gitignore` leaves out `*.json`, add `!give/give.json` to it. The check says so if it is missing.
+6. `python3 -I give/write-give.py`, then `python3 -I give/write-give.py --check`.
 
 The script refuses a way with no page and day beside it, a page that is not the owner's, anything shaped like a wallet
 address unless `address_given_by` says who gave it and when, and a page whose foot does not lead here.

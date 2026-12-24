@@ -16,6 +16,7 @@ It refuses:
   - a way or a quotation that does not say on which page of the owner's it was read, and on which day;
   - a page read that is not on an address listed under "owner_pages";
   - anything shaped like a wallet address, unless "address_given_by" says who gave it and when;
+  - a give.json that git would leave out (a .gitignore with *.json does it silently);
   - a file with no plain line saying what the site does not do ("foot");
   - with --check, a page of the site whose foot has no link to the give page, or does not load give.js and give.css.
 It uses only Python's standard library and never goes online: reading the owner's page is a person's job.
@@ -23,6 +24,7 @@ It uses only Python's standard library and never goes online: reading the owner'
 import html
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -106,6 +108,11 @@ def main():
     shown = json.dumps({k: v for k, v in g.items() if not k.startswith("_")}, ensure_ascii=False)
     if WALLET.search(re.sub(r'https?://[^"\s]+', "", shown)) and not g.get("address_given_by"):
         problems.append('something here is shaped like a wallet address, and "address_given_by" does not say who gave it and when.')
+    try:
+        if subprocess.run(["git", "check-ignore", "-q", "give.json"], cwd=HERE, capture_output=True).returncode == 0:
+            problems.append("git ignores give.json, so it would never be committed: add !give/give.json to .gitignore.")
+    except OSError:
+        pass  # no git here: nothing to say
     page = HERE / "index.html"
     text = page.read_text(encoding="utf-8")
     if text.count(START) != 1 or text.count(END) != 1:
