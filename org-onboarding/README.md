@@ -8,6 +8,7 @@ newcomer's AI helper) lands on solid, friendly ground.
 | File | Where it goes | What it does |
 |---|---|---|
 | [`ONBOARDING.template.md`](ONBOARDING.template.md) | the org's `.github` repo as `ONBOARDING.md`, linked from the profile and from `CONTRIBUTING.md` | Welcomes members: invitation, two-factor login, connecting a helper, house rules, credit, who to ask |
+| [`community-files/`](community-files/README.md) | the org's `.github` repo | The masters for `CONTRIBUTING.md`, `SECURITY.md`, `TRADEMARKS.md` and the plain-words licence note |
 | [`AGENTS.template.md`](AGENTS.template.md) | each repository's root as `AGENTS.md` | The rulebook every AI helper reads |
 | [`githooks/commit-msg.advisory`](githooks/commit-msg.advisory) | each repository as `.githooks/commit-msg` | Suggests the credit line and **never blocks**, so nobody needs `--no-verify` |
 | [`githooks/pre-commit`](githooks/pre-commit) | each repository as `.githooks/pre-commit` | Runs the secret scan (ggshield), the one check that does stop a commit |
