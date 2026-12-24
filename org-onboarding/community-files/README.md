@@ -1,7 +1,7 @@
 # The rule files of a home
 
 *The masters for the pages every home keeps in `<org>/.github`: how to suggest a change, how to report a security
-problem, what may be reused.*
+problem, what may be reused, and what a home does not promise.*
 
 ## In short
 
@@ -19,6 +19,8 @@ problem, what may be reused.*
 | [`SECURITY-REPORTING-OFF.md`](SECURITY-REPORTING-OFF.md) | the reporting section of `SECURITY.md`, while private reporting is off |
 | [`LICENSE-NOTE.template.md`](LICENSE-NOTE.template.md) | `LICENSE-NOTE.md`, beside `LICENSE` and `LICENSE-CONTENT` |
 | [`TRADEMARKS.template.md`](TRADEMARKS.template.md) | `TRADEMARKS.md` |
+| [`DISCLAIMER.template.md`](DISCLAIMER.template.md) | `DISCLAIMER.md`, linked from the foot of `profile/README.md` and from `LICENSE-NOTE.md` |
+| [`LICENSE.template`](LICENSE.template) | `LICENSE` in a repository's root, once its owner has chosen the terms |
 
 GitHub uses a home's `CONTRIBUTING.md` and `SECURITY.md` on every repository there that has none of its own. It never
 does that for a licence: each repository needs its own `LICENSE` file.

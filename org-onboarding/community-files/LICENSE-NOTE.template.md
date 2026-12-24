@@ -12,6 +12,7 @@ the licence files win.*
   Attribution-ShareAlike 4.0. Share and adapt them if you give credit, say what you changed, and share your version
   under the same licence.
 - **Names, logos and marks**: neither licence covers them. See [TRADEMARKS.md](https://github.com/<ORG>/.github/blob/main/TRADEMARKS.md).
+- **No promises about this home**: [DISCLAIMER.md](https://github.com/<ORG>/.github/blob/main/DISCLAIMER.md) says what it is and what it does not promise.
 
 ## Who the files name
 
