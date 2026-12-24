@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Any other page: an example</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="give.css">
+<!-- give/write-give.py --check looks for "give/give.css" and "give/give.js" on each page of a real site. -->
+<style>
+  :root { color-scheme: light dark; --ground: #fff; --ink: #1d1d1f; --soft: #55555c; --line: #c9c9d1; --accent: #6b2140; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #16151a; --ink: #eeedf2; --soft: #b3b2bd; --line: #45434f; --accent: #f0a5c0; } }
+  body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; background: var(--ground); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  a { color: var(--accent); }
+  :root { --give-bg: var(--ground); --give-ink: var(--ink); --give-soft: var(--soft); --give-rule: var(--line); --give-accent: var(--accent); --give-focus: var(--accent); }
+</style>
+</head>
+<body>
+<main id="main">
+  <h1>Any other page</h1>
+  <p>The link in the foot opens the give page as a window. Without JavaScript it opens the page.</p>
+</main>
+<footer><p><a href="./" data-give-open>Work with us, or give</a></p></footer>
+<script src="give.js"></script>
+</body>
+</html>
