@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """agent-sync-health.py: check every local clone's AGENT-SYNC lanes against my-template/AGENT-SYNC/README.md.
 
-    python3 ~/code/my-template/scripts/agent-sync-health.py [root ...]     # default: ~/code ~/drasticstaticLabs ~/dappu ~/theholyearthfoundation ~/psychedelicsinrecovery ~/Octagon-Religious-Research-Group-ORG ~/psanctuary ~/psanctuarychurch ~/taylordwraps ~/WILSONSLAWNMAINTENANCE
+    python3 ~/code/my-template/scripts/agent-sync-health.py [root ...]     # default: ~/code ~/drasticstaticLabs ~/dappu and every organisation folder in scripts/homes.txt
 
 my-template's own AGENT-SYNC/ is the public skeleton every repo copies, so it is exempt from the public-repo rule.
 Lanes: the canonical created-by-* names below; any other created-by-<name> passes only when it holds a README.md
@@ -11,8 +11,14 @@ Prints one line per lane, then the problems; exits 1 if any lane breaks a rule.
 """
 import os, re, subprocess, sys
 
-OWNERS = ["drasticstatic", "theholyearthfoundation", "psychedelicsinrecovery", "psanctuary", "psanctuarychurch",
-          "Octagon-Religious-Research-Group-ORG", "taylordwraps"]
+HOMES_SH = os.path.join(os.path.dirname(os.path.realpath(__file__)), "homes.sh")
+
+def homes(what):   # the one list of homes: scripts/homes.txt, read through scripts/homes.sh
+    r = subprocess.run(["sh", HOMES_SH, what], stdout=subprocess.PIPE, text=True)
+    if r.returncode != 0: sys.exit(2)
+    return r.stdout.splitlines()
+
+OWNERS = ["drasticstatic"] + homes("owners")
 LANES = {"created-by-christopher", "created-by-alfred", "created-by-fortuna", "created-by-kavanah",
          "created-by-mystarch", "created-by-auggie", "created-by-Littlebird", "created-by-cosmos",
          "created-by-Gemini", "created-by-1alfred"}
@@ -35,9 +41,7 @@ for o in OWNERS:
     for line in out.splitlines():
         k, v = line.split(); vis[k] = v.lower()
 
-roots = [os.path.expanduser(r) for r in (sys.argv[1:] or ["~/code", "~/drasticstaticLabs", "~/dappu", "~/theholyearthfoundation", "~/psychedelicsinrecovery",
-     "~/Octagon-Religious-Research-Group-ORG", "~/psanctuary", "~/psanctuarychurch", "~/taylordwraps",
-     "~/WILSONSLAWNMAINTENANCE"])]
+roots = [os.path.expanduser(r) for r in (sys.argv[1:] or ["~/code", "~/drasticstaticLabs", "~/dappu"] + homes("roots"))]
 repos = set()
 for root in roots:
     for dp, dn, _ in os.walk(root):

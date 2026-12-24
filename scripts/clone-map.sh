@@ -7,9 +7,7 @@
 #   --json         the same rows as a JSON array (one object per repository)
 #   --duplicates   only the rows that share an origin URL with another row
 #   ROOT ...       where to look (default: ~/code ~/drasticstaticLabs ~/dappu ~/code-forked ~/intent ~/littlebirds-git-home and every
-#                  organisation folder: ~/theholyearthfoundation ~/psychedelicsinrecovery
-#                  ~/Octagon-Religious-Research-Group-ORG ~/psanctuary ~/psanctuarychurch ~/taylordwraps
-#                  ~/WILSONSLAWNMAINTENANCE)
+#                  organisation folder listed in scripts/homes.txt)
 #
 # Columns:
 #   path      the repository, with $HOME written as ~
@@ -46,13 +44,7 @@ $1" ;;
   shift
 done
 
-ORG_ROOTS="$HOME/theholyearthfoundation
-$HOME/psychedelicsinrecovery
-$HOME/Octagon-Religious-Research-Group-ORG
-$HOME/psanctuary
-$HOME/psanctuarychurch
-$HOME/taylordwraps
-$HOME/WILSONSLAWNMAINTENANCE"
+ORG_ROOTS=$(sh "$(dirname "$0")/homes.sh" roots) || exit 2
 
 [ -n "$ROOTS" ] || ROOTS="$HOME/code
 $HOME/drasticstaticLabs

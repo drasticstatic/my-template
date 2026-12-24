@@ -111,9 +111,8 @@ organisation's. The rule in one table:
 | <img src="assets/icons-phosphor/flask-conical.svg" width="16" height="16" alt=""> **Lab** | `~/drasticstaticLabs/<lab>/` | A person's own exploring: drafts, experiments, a lightweight parent with its own children. |
 | <img src="assets/icons-phosphor/files.svg" width="16" height="16" alt=""> **Spare** | A second clone of an organisation repository found under a lab | Left in place, accounted for, not worked in. |
 
-The organisation folders on this machine, each named exactly as the GitHub organisation: `~/theholyearthfoundation`,
-`~/psychedelicsinrecovery`, `~/Octagon-Religious-Research-Group-ORG`, `~/psanctuary`, `~/psanctuarychurch`, `~/taylordwraps`
-and `~/WILSONSLAWNMAINTENANCE`. Everything else a person clones for themselves goes under a lab in `~/drasticstaticLabs/<lab>/`
+The organisation folders on this machine, each named exactly as the GitHub organisation, are listed once, in
+[`scripts/homes.txt`](scripts/homes.txt). Everything else a person clones for themselves goes under a lab in `~/drasticstaticLabs/<lab>/`
 (coursework and the like have their own homes, such as `~/dappu`, and Intent keeps its workspaces under `~/intent`).
 
 **What a spare is, and what happens to it.** A spare is a second clone of a repository an organisation owns, sitting

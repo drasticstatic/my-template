@@ -1,0 +1,24 @@
+# homes.txt: the organisation homes this fleet's scripts look after. One list, so a new home is added once.
+#
+# One home per line:   <folder under $HOME>   <GitHub organisation>
+# Who adds a line, and when: Christopher, or a helper on his word, once the organisation is open and its folder is
+# ready to hold clones. A home whose owner has not yet answered stays off this public file. A line is not removed:
+# a home that leaves is commented out with the date.
+#
+# A home that should not be named in a public file yet can still be looked after on one machine: give it the same
+# kind of line in ~/.config/my-template/homes.local.txt, which is in no repository (scripts/homes.sh reads both).
+#
+# Who reads it: the scripts beside it that walk the homes, all through scripts/homes.sh (scripts/README.md).
+MarketAthlete                          MarketAthlete
+TMadeAlex                              TMadeAlex
+RhebekahStar                           RhebekahStar
+FindYourFeathers                       FindYourFeathers
+Octagon-Religious-Research-Group-ORG   Octagon-Religious-Research-Group-ORG
+psychedelicsinrecovery                 psychedelicsinrecovery
+psanctuary                             psanctuary
+psanctuarychurch                       psanctuarychurch
+theholyearthfoundation                 theholyearthfoundation
+taylordwraps                           taylordwraps
+WILSONSLAWNMAINTENANCE                 WILSONSLAWNMAINTENANCE
+EntheoCommunity                        EntheoCommunity
+theentheosproject                      theentheosproject
