@@ -1,0 +1,134 @@
+/*! Up and down · my-template patterns/up-and-down · v1.0.0
+ *  Copy this file unchanged. Every color falls back to the cookie's (patterns/the-cookie), so a site that has set
+ *  those needs nothing here. A site may set, in its own stylesheet:
+ *    --nav-size    the width of a button (36px)        --nav-foot   the height of the bar at the foot (0px)
+ *    --nav-bg, --nav-ink, --nav-muted, --nav-rule, --nav-fill
+ */
+.nav-jump {
+  flex: none;
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.nav-jump[hidden],
+.nav-line[hidden],
+.nav-cue[hidden] {
+  display: none;
+}
+/* In a bar that is fixed at the foot: at its right end, whatever its own row does. */
+.nav-bar > .nav-jump {
+  position: absolute;
+  right: max(0.6rem, env(safe-area-inset-right, 0px));
+  top: 50%;
+  z-index: 3;
+  transform: translateY(-50%);
+}
+.nav-floats {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--nav-foot, 0px) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  z-index: 40;
+}
+.nav-button {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--nav-size, 36px);
+  height: var(--nav-size, 36px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nav-rule, var(--cookie-rule, GrayText));
+  border-radius: 50%;
+  background: var(--nav-bg, var(--cookie-bg, Canvas));
+  color: var(--nav-ink, var(--cookie-accent, CanvasText));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Room for a finger above and below, without a taller bar. */
+.nav-button::after {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
+}
+.nav-button:hover {
+  border-color: currentColor;
+}
+.nav-button:focus-visible,
+.nav-cue:focus-visible {
+  outline: 3px solid var(--cookie-focus, var(--nav-ink, currentColor));
+  outline-offset: 2px;
+}
+.nav-button[aria-disabled="true"] {
+  color: var(--nav-muted, var(--cookie-muted, GrayText));
+  opacity: 0.6;
+  cursor: default;
+}
+.nav-up {
+  border-color: transparent;
+}
+.nav-art {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The ring round "up" fills as the page is read. */
+.nav-ring {
+  position: absolute;
+  inset: -1px;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--nav-rule, var(--cookie-rule, GrayText));
+  stroke-width: 2.6;
+}
+.nav-fill {
+  stroke: var(--nav-fill, var(--cookie-accent, currentColor));
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - 100 * var(--read, 0));
+}
+/* The line under the header. The header must be positioned (sticky, fixed or relative). */
+.nav-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 3px;
+  background: var(--nav-fill, var(--cookie-accent, currentColor));
+  transform: scaleX(var(--read, 0));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.nav-cue {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-foot, 0px) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  z-index: 39;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 1rem;
+  border: 1px solid var(--nav-rule, var(--cookie-rule, GrayText));
+  border-radius: 999px;
+  background: var(--nav-bg, var(--cookie-bg, Canvas));
+  color: var(--cookie-ink, CanvasText);
+  font: 600 0.9rem/1 var(--cookie-font, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav-cue .nav-art {
+  color: var(--nav-ink, var(--cookie-accent, currentColor));
+}
+@media print {
+  .nav-jump,
+  .nav-line,
+  .nav-cue {
+    display: none;
+  }
+}

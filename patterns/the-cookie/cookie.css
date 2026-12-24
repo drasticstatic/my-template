@@ -1,4 +1,4 @@
-/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.1.0
+/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.2.0
  *
  * Copy this file unchanged. A site gives the cookie its own look by setting these variables in its own
  * stylesheet, once for each colour scheme it has. Each falls back to the browser's own colours.
@@ -211,6 +211,56 @@
 }
 .cookie-state {
   font-weight: 600;
+}
+
+/* v1.2: up and down, at the lower right of a card taller than its window. The rail takes no height of its own. */
+.cookie-rail {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 0.4rem;
+  height: 0;
+  margin: 0 0.75rem;
+  pointer-events: none;
+}
+.cookie-rail[hidden] {
+  display: none;
+}
+.cookie-tall .cookie-inner {
+  padding-right: 4.25rem;
+}
+.cookie-jump {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--cookie-rule, GrayText);
+  border-radius: 50%;
+  background: var(--cookie-bg, Canvas);
+  color: var(--cookie-accent, CanvasText);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cookie-jump svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cookie-jump[aria-disabled="true"] {
+  color: var(--cookie-muted, GrayText);
+  opacity: 0.55;
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {

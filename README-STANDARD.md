@@ -164,8 +164,9 @@ When the repository is a site (the `Live` badge above links to it), the site its
 drawing at the bottom left of every page that opens a card listing everything the site keeps on a visitor's device,
 with one button that asks it to keep nothing, and that keeps nothing at all for a browser that sends Global Privacy
 Control. The card says what is fetched from elsewhere ("Nothing", or each address), and where the site has a welcome,
-a **Welcome** control in its foot and in the card opens it again. The files to copy, the nine rules and the check:
-[`patterns/the-cookie/`](./patterns/the-cookie/README.md).
+a **Welcome** control in its foot and in the card opens it again. The files to copy, the ten rules and the check:
+[`patterns/the-cookie/`](./patterns/the-cookie/README.md). The page's own way up and down, and how far it has been read:
+[`patterns/up-and-down/`](./patterns/up-and-down/README.md).
 For the site's owner, in plain words: [What a site remembers](./walkthroughs/WHAT-A-SITE-REMEMBERS.md).
 
 ## <img src="assets/icons-phosphor/scan-search.svg" width="24" height="24" alt=""> Images
@@ -232,6 +233,7 @@ Not on GitHub? Tell any steward you know, or your helper, in your own words. A c
 | 2026-12-08 | Two more scenes, to choose from: `lawn` (stripes mown back and forth) and `rosette` (a compass, a circle, and a circle for each around it) |
 | 2026-12-23 | *Playing again*: the caption line under a banner that has a `replay/` page |
 | 2026-12-13 | *Playing again*: `--again SECONDS` (and `--from` for a banner already drawn) repeats an opening every few minutes, never under reduced motion; the lawn becomes a working day with a mower; the road's lamps stop at twelve; `make-replay.py` writes a home's `replay/` page |
+| 2026-12-24 | *A repository that is a website*: up and down, in the cookie's card and on the page ([`patterns/up-and-down/`](./patterns/up-and-down/README.md)) |
 | 2026-12-12 | *A repository that is a website*: the site carries the cookie ([`patterns/the-cookie/`](./patterns/the-cookie/README.md)) |
 
 <sub>Related: [`LUCID.md`](./LUCID.md) (how a page reads), [`ENTITIES.md`](./ENTITIES.md) (whom we name, and how), [`NAMES-POLICY.md`](./NAMES-POLICY.md) (what may be public), [`proposals-template/TONES.md`](./proposals-template/TONES.md) (colours), [`GITMOJI.md`](./GITMOJI.md) (commit subjects). Icons: Phosphor duotone (MIT). Diagrams: Mermaid (MIT). Words and script: MIT.</sub>

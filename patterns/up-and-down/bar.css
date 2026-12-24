@@ -1,0 +1,94 @@
+/*! A small bar at the foot of the window · my-template patterns/up-and-down · v1.0.0
+ *  For a site that has none of its own. Copy this file unchanged; the colors come from the cookie's, as in nav.css.
+ *  A site may set --nav-foot (48px), --nav-width (62rem: how wide the row may be) and --foot-bg.
+ */
+:root {
+  --nav-foot: 48px;
+  --cookie-size: 40px;
+}
+html {
+  scroll-padding-bottom: calc(var(--nav-foot) + 1rem);
+}
+body {
+  padding-bottom: calc(var(--nav-foot) + env(safe-area-inset-bottom, 0px));
+}
+.foot-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: calc(var(--nav-foot) + env(safe-area-inset-bottom, 0px));
+  padding: 0 max(12px, calc(50% - var(--nav-width, 62rem) / 2)) env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--cookie-rule, GrayText);
+  background: var(--foot-bg, var(--cookie-bg, Canvas));
+  font: 600 0.88rem/1.2 var(--cookie-font, inherit);
+}
+.foot-cookie {
+  flex: none;
+  display: flex;
+  min-width: var(--cookie-size);
+}
+.foot-links {
+  --fade-left: 0rem;
+  --fade-right: 0rem;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+}
+.foot-links[data-more-left] {
+  --fade-left: 2rem;
+}
+.foot-links[data-more-right] {
+  --fade-right: 2rem;
+}
+.foot-links::-webkit-scrollbar {
+  display: none;
+}
+.foot-links > * {
+  flex: none;
+}
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  color: var(--cookie-muted, CanvasText);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.foot-links a:hover {
+  color: var(--cookie-ink, CanvasText);
+  text-decoration: underline;
+}
+.foot-links a:focus-visible {
+  outline: 3px solid var(--cookie-focus, currentColor);
+  outline-offset: -3px;
+}
+.foot-bar > .nav-jump {
+  position: static;
+  transform: none;
+}
+/* Where the site's header scrolls away, the line runs along the top of this bar instead: data-line=".foot-bar". */
+.foot-bar > .nav-line {
+  top: -1px;
+  bottom: auto;
+}
+@media print {
+  .foot-bar {
+    display: none;
+  }
+  body {
+    padding-bottom: 0;
+  }
+}
