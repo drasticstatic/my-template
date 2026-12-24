@@ -76,6 +76,14 @@ The same words always draw the same picture, and different words draw a differen
 
 **Playing again.** A README allows no script and no button, so a banner cannot be restarted by a click. **`--again 180`** makes its opening play again by itself every three minutes (60 to 900 seconds), by CSS alone: each mark plays, holds through a long still rest, and winds back just before its next turn, in the opening's own order. It lives inside the reduced-motion block, so a reader who asked for less sees the finished picture and nothing repeats. **`--again 180 --from banner.svg --out banner.svg`** does the same to a banner the script already drew, byte for byte as if it had been drawn with `--again`. A banner whose motion only loops (every hand-drawn one in the fleet) has no opening to play again and is left alone. For a real button, link the banner to a page on the home's own site (`replay/`, written by `scripts/make-replay.py`).
 
+Where the home has that page, one centred caption line sits under the banner:
+
+```html
+<p align="center"><sub><a href="https://<org>.github.io/replay/">Play it again</a> · it also plays again by itself every three minutes</sub></p>
+```
+
+Keep the second half only when the banner was drawn with `--again 180`.
+
 ### <img src="assets/icons-phosphor/map-pin.svg" width="20" height="20" alt=""> 2. *You are here*
 
 One line under the name. People arrive from a search result, a link in a chat, or a fork, with no idea what house they have walked into:
@@ -222,6 +230,7 @@ Not on GitHub? Tell any steward you know, or your helper, in your own words. A c
 | 2026-12-07 | *Scenes*: four motifs that are small places and not diagrams (`house`, `sheet`, `road`, `prism`), `--light` for a scene's one small light, and `--check` now warns when motion starts outside the reduced-motion block |
 | 2026-12-08 | A constellation may hold up to 60 stars, so a home with more than thirty repositories still gets one star for each; thirty or fewer draw exactly as before |
 | 2026-12-08 | Two more scenes, to choose from: `lawn` (stripes mown back and forth) and `rosette` (a compass, a circle, and a circle for each around it) |
+| 2026-12-23 | *Playing again*: the caption line under a banner that has a `replay/` page |
 | 2026-12-13 | *Playing again*: `--again SECONDS` (and `--from` for a banner already drawn) repeats an opening every few minutes, never under reduced motion; the lawn becomes a working day with a mower; the road's lamps stop at twelve; `make-replay.py` writes a home's `replay/` page |
 | 2026-12-12 | *A repository that is a website*: the site carries the cookie ([`patterns/the-cookie/`](./patterns/the-cookie/README.md)) |
 

@@ -51,7 +51,7 @@ exec python3 -I "$0" "$@"
 #   --decrypt FILE       open a sealed bundle into the current folder (or --out PATH), never into iCloud Drive, and stop
 #   --out PATH           with --decrypt: where the opened bundle goes
 #   --root DIR           where to look; repeat for more (default: roots.txt in the config folder if it exists, else
-#                        DEFAULT_ROOTS below, whichever exist)
+#                        DEFAULT_ROOTS below and every organisation folder in scripts/homes.txt, whichever exist)
 #   --dest DIR           where bundles go (default: iCloud Drive, GitBackups)
 #   --keep N             bundles kept per repository (default 7)
 #   --max-file-mb N      a changed file above this is left out, counted and warned about (default 100)
@@ -88,13 +88,9 @@ import subprocess
 import sys
 import tempfile
 
-# Edit these for your own machine, or write roots.txt and leave this file alone.
-DEFAULT_ROOTS = [
-    "~/code", "~/drasticstaticLabs", "~/dappu", "~/theholyearthfoundation", "~/psychedelicsinrecovery",
-    "~/Octagon-Religious-Research-Group-ORG", "~/psanctuary", "~/psanctuarychurch", "~/taylordwraps",
-    "~/WILSONSLAWNMAINTENANCE",
-    "~/intent", "~/code-forked", "~/littlebirds-git-home",
-]
+# Edit these for your own machine, or write roots.txt and leave this file alone. The organisation folders are not
+# listed here: they come from homes.txt beside this file (default_roots below).
+DEFAULT_ROOTS = ["~/code", "~/drasticstaticLabs", "~/dappu", "~/intent", "~/code-forked", "~/littlebirds-git-home"]
 ICLOUD_DRIVE = "~/Library/Mobile Documents/com~apple~CloudDocs"
 DEFAULT_DEST = ICLOUD_DRIVE + "/GitBackups"
 MAX_DEPTH = 8
@@ -990,6 +986,19 @@ def init(config_dir, skip_path, exclude_path, passphrase_path):
     return 0
 
 
+def default_roots():
+    """DEFAULT_ROOTS and the organisation folders. Without the list this stops: a backup must not quietly shrink."""
+    helper = os.path.join(os.path.dirname(os.path.realpath(__file__)), "homes.sh")
+    try:
+        r = subprocess.run(["sh", helper, "roots"], stdout=subprocess.PIPE, universal_newlines=True)
+    except OSError:
+        r = None
+    if r is None or r.returncode != 0:
+        print("git-safety-backup: could not read the list of homes (scripts/homes.sh, homes.txt)", file=sys.stderr)
+        sys.exit(2)
+    return DEFAULT_ROOTS + r.stdout.splitlines()
+
+
 def main():
     parser = argparse.ArgumentParser(add_help=True, description="See the head of this file.")
     parser.add_argument("--init", action="store_true")
@@ -1035,7 +1044,7 @@ def main():
     excludes = Excludes(os.path.join(config_dir, "exclude.txt"))
     history_ok = {os.path.realpath(os.path.expanduser(p)) for p in read_lines(os.path.join(config_dir, "history-ok.txt"))}
     roots_file = read_lines(os.path.join(config_dir, "roots.txt"))
-    roots = [os.path.abspath(os.path.expanduser(r)) for r in (opts.root or roots_file or DEFAULT_ROOTS)]
+    roots = [os.path.abspath(os.path.expanduser(r)) for r in (opts.root or roots_file or default_roots())]
     roots = [r for r in roots if os.path.isdir(r)]
 
     state_dir = os.path.join(config_dir, "state")

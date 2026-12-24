@@ -238,6 +238,13 @@ safe even with a dirty working tree.
 
 See `AGENTS.md` § *Start of session* for the full rule.
 
+### `homes.txt` and `homes.sh` — the one list of organisation homes
+
+`sync-local.sh`, `clone-map.sh`, `agent-sync-health.py`, `git-safety-backup.sh`, `check-tripwire-copies.sh` and
+`check-astrolog-freshness.sh` read the organisation homes from [`homes.txt`](homes.txt), one line a home, through
+`homes.sh`. A new home is added there once; the file's first lines say who adds it and when. A home this public file
+should not name yet goes in `~/.config/my-template/homes.local.txt` on the machine that looks after it.
+
 ### `sync-local.sh` — every clone on this machine at once
 
 VS Code and every helper read local files, so when GitHub has moved on (another helper pushed, the PDF bot
@@ -250,9 +257,8 @@ sh scripts/sync-local.sh --no-fetch      # report from local knowledge, no netwo
 sh scripts/sync-local.sh --quiet ~/code  # one root; print only what is behind, ahead, dirty or in trouble
 ```
 
-It looks up to three folders deep under `~/code`, `~/drasticstaticLabs` (the labs, since Nov 6, 2026), `~/dappu` and each organisation's folder, `~/theholyearthfoundation`,
-`~/psychedelicsinrecovery`, `~/Octagon-Religious-Research-Group-ORG`, `~/psanctuary`, `~/psanctuarychurch`, `~/taylordwraps`
-and `~/WILSONSLAWNMAINTENANCE` (or the roots you give),
+It looks up to three folders deep under `~/code`, `~/drasticstaticLabs` (the labs, since Nov 6, 2026), `~/dappu` and each organisation's folder listed in
+[`homes.txt`](homes.txt) (or the roots you give),
 skips `node_modules`, and reports each clone's branch, ahead/behind and local changes. A clone that would conflict is
 aborted at once and left exactly as it was. It **never** pushes, clones, switches branches or forces anything; it
 skips detached clones, clones without an upstream, and clones already mid-rebase. Public lanes are never cloned by

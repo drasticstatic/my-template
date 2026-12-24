@@ -30,7 +30,7 @@
 # macOS's hidden folder-icon file is named Icon plus one carriage return. The next line is Icon and TWO carriage returns,
 # because git drops one before the newline; made with: printf 'Icon\r\r\n' >> .gitignore  (an editor may strip them).
 # Never "Icon?": on a case-insensitive disk that also matches a folder named icons, and assets/icons goes missing from git.
-Icon
+Icon
 
 .fseventsd
 

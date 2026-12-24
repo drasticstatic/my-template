@@ -1,6 +1,6 @@
 #!/bin/sh
 # check-astrolog-freshness.sh: is a home's public AstroLog older than its source?
-#   sh scripts/check-astrolog-freshness.sh              check every home below
+#   sh scripts/check-astrolog-freshness.sh              check every home listed in scripts/homes.txt
 #   sh scripts/check-astrolog-freshness.sh OWNER ...    check only these organisations
 #
 # For each home, compares the entries on `main` of OWNER/changelog-astro (the source: changelog/*.md, not drafts/) with
@@ -22,8 +22,8 @@
 #   then put the lines that do not end in "level" or "not public yet" in the day's note, and treat rc 3 as "something is
 #   behind" and rc 1 as "a check could not run". It takes about twenty seconds (one gh call and a few curl calls per home).
 set -u
-HOMES="MarketAthlete TMadeAlex RhebekahStar FindYourFeathers Octagon-Religious-Research-Group-ORG psychedelicsinrecovery psanctuary psanctuarychurch theholyearthfoundation taylordwraps WILSONSLAWNMAINTENANCE"
-[ $# -gt 0 ] && HOMES="$*"
+if [ $# -gt 0 ]; then HOMES="$*"
+else HOMES=$(sh "$(dirname "$0")/homes.sh" owners) || exit 1; fi
 GH="${GH:-gh}"
 rc=0
 

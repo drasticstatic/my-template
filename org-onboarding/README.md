@@ -67,6 +67,35 @@ Check a whole organisation at any time with `--audit <owner>` (read-only). Excep
 | Psanctuary | ✅ 2026-10-25 | ✅ 2026-10-29 | |
 | Psanctuary Church | ✅ 2026-10-25 | ✅ 2026-10-29 | |
 | Octagon Religious Research Group | ✅ 2026-10-25 | ✅ 2026-10-29 | |
+| Taylor'd Wraps | ✅ 2026-11-01 | not yet | |
+| Wilson's Lawn Maintenance | ✅ 2026-11-04 | not yet | |
+| TMade Alex | ✅ 2026-11-23 | ✅ 2026-12-03 | |
+| RhebekahStar | ✅ 2026-11-23 | ✅ 2026-12-03 | |
+| MarketAthlete | ✅ 2026-12-02 | ✅ 2026-12-03 | |
+| FindYourFeathers | ✅ 2026-12-03 | ✅ 2026-12-03 | |
+| Entheo Community | ✅ 2026-12-15 | ✅ 2026-12-17 | |
+| The Entheos Project | ✅ 2026-12-22 | ✅ 2026-12-22 | |
+
+Dates are each file's first commit on that organisation's `main`; "not yet" means no `WELCOME-FOR-YOUR-HELPER.md` was
+found there on 2026-12-23. The folders these homes are cloned into are listed in
+[`scripts/homes.txt`](../scripts/homes.txt).
+
+## The repositories a home gets
+
+The common set, as the homes held it on 2026-12-23. A home adds its own desks beside these.
+
+| Repository | What it is |
+|---|---|
+| `.github` | the organisation's public face, and `ONBOARDING.md` |
+| `.github-private` | the members' page and the helper's welcome, where one is written |
+| `<org>.github.io` | the site |
+| `brand-assets` | marks, colours, pictures |
+| `calendar` | dates |
+| `changelog-astro` and `changelog-astro-public` | the changelog's source and its public twin |
+| `legal` | [private](LEGAL-REPO.md) |
+| `ops-standard-operating-procedures` and `-public` | procedures and their public twin |
+| `proposals` | proposals |
+| `reading-room` and `reading-room-public` | documents to read, and what may be read by anyone |
 
 See also: [walkthroughs/](../walkthroughs/) · [BUILD_YOUR_OWN_FLEET.md](../BUILD_YOUR_OWN_FLEET.md)
 

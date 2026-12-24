@@ -8,9 +8,8 @@
 #   --no-fetch    report from what is already known locally (no network at all); implies --dry-run
 #   --skip-lanes  leave out clones whose origin is a public lane (-public, -public-preview, -publish-preview)
 #   --quiet       print only clones that are behind, ahead, dirty or in trouble, and the summary
-#   ROOT ...      where to look (default: ~/code ~/drasticstaticLabs ~/dappu ~/theholyearthfoundation ~/psychedelicsinrecovery
-#                 ~/Octagon-Religious-Research-Group-ORG ~/psanctuary ~/psanctuarychurch ~/taylordwraps
-#                 ~/WILSONSLAWNMAINTENANCE)
+#   ROOT ...      where to look (default: ~/code ~/drasticstaticLabs ~/dappu and every organisation folder listed
+#                 in scripts/homes.txt)
 #
 # What it does, per clone found up to three folders deep under each ROOT (node_modules skipped):
 #   - fetches its upstream, each network call time-limited (a stalling resolver: SOP-IT-001);
@@ -44,16 +43,13 @@ $1" ;;
   esac
   shift
 done
-[ -n "$ROOTS" ] || ROOTS="$HOME/code
+if [ -z "$ROOTS" ]; then
+  HOME_ROOTS=$(sh "$(dirname "$0")/homes.sh" roots) || exit 2
+  ROOTS="$HOME/code
 $HOME/drasticstaticLabs
 $HOME/dappu
-$HOME/theholyearthfoundation
-$HOME/psychedelicsinrecovery
-$HOME/Octagon-Religious-Research-Group-ORG
-$HOME/psanctuary
-$HOME/psanctuarychurch
-$HOME/taylordwraps
-$HOME/WILSONSLAWNMAINTENANCE"
+$HOME_ROOTS"
+fi
 
 limit () { perl -e 'alarm shift; exec @ARGV' "$@"; }   # limit SECONDS cmd...
 

@@ -8,8 +8,7 @@
 #   --refs      also read each clone's origin/main and origin/preview, as of the last fetch (`git show`, no fetch), so a
 #               copy that waits in an open pull request still shows as drift on the branch GitHub's lane runs from
 #   ROOT ...    where to look (default: ~/code ~/drasticstaticLabs ~/dappu ~/littlebirds-git-home and every organisation
-#               folder: ~/theholyearthfoundation ~/psychedelicsinrecovery ~/Octagon-Religious-Research-Group-ORG
-#               ~/psanctuary ~/psanctuarychurch ~/taylordwraps)
+#               folder listed in scripts/homes.txt)
 #
 # A copy is any scripts/scan-public-lane.sh under a root, up to eight folders deep (node_modules and .git skipped). Each
 # line: state, where, the copy's md5 (first 8) and, when the md5 is one the fleet has carried, the master it came from:
@@ -41,8 +40,11 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$ROOTS" ] || for d in code drasticstaticLabs dappu littlebirds-git-home theholyearthfoundation psychedelicsinrecovery \
-  Octagon-Religious-Research-Group-ORG psanctuary psanctuarychurch taylordwraps; do [ -d "$HOME/$d" ] && ROOTS="$ROOTS $HOME/$d"; done
+if [ -z "$ROOTS" ]; then
+  HOME_ROOTS=$(sh "$here/homes.sh" roots) || exit 2
+  for d in code drasticstaticLabs dappu littlebirds-git-home; do [ -d "$HOME/$d" ] && ROOTS="$ROOTS $HOME/$d"; done
+  for d in $HOME_ROOTS; do ROOTS="$ROOTS $d"; done
+fi
 
 # md5s the fleet has carried (scanner), newest first; a copy whose md5 is not here was edited by hand (a fork)
 label() {
