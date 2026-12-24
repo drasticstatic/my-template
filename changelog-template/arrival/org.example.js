@@ -220,6 +220,14 @@
       },
     },
 
+    // THE RULE FOR EVERYTHING ABOUT GIVING, before anything else: a way to give is written here only if the org
+    // publishes it on a public page of its own, and a person has read that page (note the page and the day beside
+    // it). No helper supplies, invents or guesses a wallet address, a payment handle, a payment link or a code.
+    // Where the org publishes none, leave give: [] and say so in the disclaimer: a kept place, never an ask.
+    //
+    // One block, two places (kit 1.8): the donate page, and the window that opens from Donate in the foot of every
+    // page. window: false leaves only the page.
+    //
     // The donate page (<org>.github.io/donate/, the kit's <arrival-donate>). give: the org's own
     // giving paths (link the org's page, not a payment processor directly). disclaimer: per org;
     // placeholder: true marks it as waiting for real wording. ledger.src: a contributors.json of
