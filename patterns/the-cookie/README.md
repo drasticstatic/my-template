@@ -5,7 +5,7 @@
 *A small cookie in the corner of every page that says, exactly and in plain words, what the site keeps on your device.*
 
 ![Pattern](https://img.shields.io/badge/Pattern-the_cookie-800020?style=flat-square)
-![Changed](https://img.shields.io/badge/Changed-2026--12--13-5c1a2b?style=flat-square)
+![Changed](https://img.shields.io/badge/Changed-2026--12--24-5c1a2b?style=flat-square)
 ![For](https://img.shields.io/badge/For-Anyone_who_keeps_a_website-64748b?style=flat-square)
 
 <img src="../../assets/icons-phosphor/map-pin.svg" width="16" height="16" alt=""> **You are here:** drasticstatic lab › [`my-template`](../../README.md) › `patterns/the-cookie/` · public · `main` is the working branch
@@ -24,7 +24,8 @@
 4. **To fit it to a site:** copy `cookie.js` and `cookie.css` unchanged, write the site's own `remembers.js`, give the
    cookie the site's colours, and run `python3 -I check-remembers.py`.
 5. **Version 1.1** (13 December 2026): the row "What is fetched from elsewhere" on every card, the card in the site's
-   second language, and the Welcome button. A copy older than 1.1.0 fails the check.
+   second language, and the Welcome button. **Version 1.2** (24 December 2026): two round buttons inside the card, up
+   to its top and down to its foot. A copy older than 1.2.0 fails the check.
 
 A person who has never heard of any of this: [What a site remembers](../../walkthroughs/WHAT-A-SITE-REMEMBERS.md).
 
@@ -45,10 +46,12 @@ At the bottom left of every page there is a small cookie, drawn in the site's ow
 - **One button.** *Ask this site not to remember.* Afterwards it reads *Let this site remember again*, which is the way
   back.
 - **A site that keeps nothing** says so in one sentence, and shows no button.
+- **Up and down** (from 1.2). When the card is taller than its window, two round buttons stay at its lower right: *To
+  the top of this card* and *To the foot of this card*. A card that fits shows neither.
 
-## The nine rules
+## The ten rules
 
-Every copy of the cookie keeps all nine.
+Every copy of the cookie keeps all ten.
 
 1. **The cookie** is a real button, bottom left, drawn for that site (its own colours, its own line weight), with an
    accessible name. It never moves.
@@ -72,6 +75,10 @@ Every copy of the cookie keeps all nine.
    every visitor meets it **once more**, then it is remembered as before (the kit's `ROUND`; the example's kept word).
 9. **Both languages** where a site has two: the card's words, every item and every address, in each (the list's
    `i18n`). The pattern carries its own words in Spanish, Portuguese, French and German for anything a site leaves out.
+10. **A way up and down a long card** (from 1.2). Two real buttons, 44 px, last in the card's Tab order. The one with
+    nowhere to go is dimmed with `aria-disabled`, not `disabled`, so the keyboard keeps its place. With less motion
+    asked for, the card jumps; otherwise it glides. The card always opens at its top. They cover no word: the card's
+    text keeps clear of them while they show. A site whose cookie is a component of its own (Next, Astro) does the same.
 
 ## What is in this folder
 
@@ -107,6 +114,7 @@ These are the card's words when a site says nothing of its own. A site rewrites 
 | the way back | **Let this site remember again** |
 | the row's title | **What is fetched from elsewhere** |
 | when nothing is | **Nothing.** |
+| the two round buttons | **To the top of this card** and **To the foot of this card** (`up`, `down`) |
 | the welcome's line | The welcome you met on your first visit opens again from here, and from Welcome at the foot of every page. |
 | its button | **Welcome** |
 | with the signal, in place of the button | This browser sends the Global Privacy Control signal. This site takes that as the same answer: it has cleared everything above and keeps nothing, not even the answer. |
@@ -137,7 +145,7 @@ The site's footer, or its privacy line if it has one, must stay true beside the 
 7. **Run the check** from the top of the site: `python3 -I cookie/check-remembers.py .` (or wherever it was copied).
    It must print `ok`.
 8. **Look at it,** in both schemes, by keyboard alone (Tab to the cookie, Enter, Escape), with the card open, after the
-   button, and with the signal on. Open the browser's network list and see that no request leaves the site, or that
+   button, and with the signal on. In a short window, try the two round buttons, by keyboard too. Open the browser's network list and see that no request leaves the site, or that
    every one that does is named on the card.
 
 ### A site with a welcome of its own
@@ -201,13 +209,18 @@ plainly what is not yet known or not yet honoured. The button clears everything 
 - anything touches cookies, or keeps something in `indexedDB` or `caches`;
 - the list keeps items but names no answer;
 - the welcome kit is older than 1.7.0, or keeps a name the list leaves out;
-- a copy of the cookie is older than 1.1.0;
+- a copy of the cookie is older than 1.2.0;
 - the site speaks a second language and the list has no words for the card, an item or an address in it;
 - a page loads a file from an address the list does not name under `loadsFrom` (tags that load, a stylesheet's
   `url()` and `@import`, a script's `fetch`, `import` and `.src`).
 
 It uses only Python's standard library and never goes online. A script can build an address the check cannot see, so
 the browser's network list is still the last word.
+
+## The page's own way up and down
+
+The buttons in the card belong to the card. The page has its own pair, with a line that fills as the page is read and a
+small "More below": [`patterns/up-and-down/`](../up-and-down/README.md). It takes its colours from the cookie's.
 
 ## Why it is drawn and not set
 
@@ -219,4 +232,5 @@ banners: the only cookie here is the one you can see.
 
 <sub>First built on 11 December 2026 for one of the homes this fleet keeps, and written down here on 12 December so
 every site can copy it. Version 1.1 on 13 December: the fetched row, both languages and the way back to the welcome,
-on Christopher's word of 12 December. Icons: Phosphor duotone (MIT).</sub>
+on Christopher's word of 12 December. Version 1.2 on 24 December: the two buttons in the card, first built for a
+lawn-care site. The four translations are not yet reviewed by a person who speaks them. Icons: Phosphor duotone (MIT).</sub>

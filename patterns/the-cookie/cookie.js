@@ -1,4 +1,4 @@
-/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.1.0
+/*! The cookie · what this site remembers · my-template patterns/the-cookie · v1.2.0
  *
  * Copy this file unchanged. Everything that belongs to one site (its words, its list, what it loads from
  * elsewhere) is in that site's list file, remembers.js, and its look is in that site's own stylesheet.
@@ -21,6 +21,9 @@
  *     loadsFrom with what comes from it. Where the site has a welcome, a Welcome button opens it again
  *     (the arrival kit's "Choose how you arrive" by itself; another welcome through the list's `welcome`).
  *     The card speaks the visitor's language where the list has words for it (`i18n`, `base`).
+ *
+ *   - v1.2: when the card is taller than its window, two round buttons stay at its lower right: up to the top of the
+ *     card, down to its foot. Each is dimmed at its own end. With reduced motion the card jumps instead of gliding.
  *
  * For the site's own scripts, window.Remember:
  *   Remember.keeps()                 may the site keep anything now? false after "no", or with the signal
@@ -64,6 +67,9 @@
     fetchedNone: "Nothing.",
     welcomeLead: "The welcome you met on your first visit opens again from here, and from Welcome at the foot of every page.",
     welcome: "Welcome",
+    // v1.2
+    up: "To the top of this card",
+    down: "To the foot of this card",
   };
   var EN = W;
 
@@ -86,6 +92,7 @@
       fetched: "Lo que se trae de otros sitios", fetchedNone: "Nada.",
       welcomeLead: "La bienvenida que viste en tu primera visita se vuelve a abrir desde aquí, y desde Bienvenida al pie de cada página.",
       welcome: "Bienvenida",
+      up: "Al principio de esta tarjeta", down: "Al final de esta tarjeta",
     },
     pt: {
       label: "O que este site lembra", title: "O que este site lembra",
@@ -101,6 +108,7 @@
       fetched: "O que vem de outros endereços", fetchedNone: "Nada.",
       welcomeLead: "As boas-vindas da sua primeira visita abrem de novo daqui, e de Boas-vindas no pé de cada página.",
       welcome: "Boas-vindas",
+      up: "Ao início deste cartão", down: "Ao fim deste cartão",
     },
     fr: {
       label: "Ce que ce site retient", title: "Ce que ce site retient",
@@ -116,6 +124,7 @@
       fetched: "Ce qui vient d'ailleurs", fetchedNone: "Rien.",
       welcomeLead: "L'accueil de votre première visite se rouvre d'ici, et depuis Bienvenue au pied de chaque page.",
       welcome: "Bienvenue",
+      up: "En haut de cette carte", down: "En bas de cette carte",
     },
     de: {
       label: "Was diese Seite sich merkt", title: "Was diese Seite sich merkt",
@@ -131,6 +140,7 @@
       fetched: "Was von anderswo geladen wird", fetchedNone: "Nichts.",
       welcomeLead: "Die Begrüßung deines ersten Besuchs öffnet sich hier wieder, und über Willkommen unten auf jeder Seite.",
       welcome: "Willkommen",
+      up: "Zum Anfang dieser Karte", down: "Zum Ende dieser Karte",
     },
   };
   var BASE = (L.base || "en").toLowerCase();
@@ -302,6 +312,7 @@
     return e;
   }
 
+  var rail, toUp, toDown;
   var button, card, body, actions, act, state, opener, again, againLead, againBtn, going, head, closeX;
 
   function row(k) {
@@ -323,6 +334,30 @@
       ul.appendChild(row(k));
     });
     return ul;
+  }
+
+  /* v1.2: up and down, inside the card. */
+  var ARROW = {
+    up: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7M12 19V5"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m19 12-7 7-7-7M12 5v14"/></svg>',
+  };
+  function jumper(way) {
+    var b = el("button", "cookie-jump");
+    b.type = "button";
+    b.innerHTML = ARROW[way];
+    b.addEventListener("click", function () {
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollTo({ top: way === "up" ? 0 : card.scrollHeight, behavior: calm ? "auto" : "smooth" });
+    });
+    return b;
+  }
+  function ends() {
+    if (!rail) return;
+    var most = card.scrollHeight - card.clientHeight;
+    rail.hidden = most < 24; /* a card that fits has nowhere to go */
+    card.classList.toggle("cookie-tall", !rail.hidden);
+    toUp.setAttribute("aria-disabled", card.scrollTop < 4 ? "true" : "false");
+    toDown.setAttribute("aria-disabled", card.scrollTop > most - 4 ? "true" : "false");
   }
 
   function mode() {
@@ -376,6 +411,7 @@
     var line = message || (m === "asked" ? W.standing : m === "signal" ? W.signal : m === "blocked" ? W.blocked : "");
     state.textContent = line;
     state.hidden = !line;
+    ends();
   }
 
   function ask() {
@@ -410,6 +446,10 @@
     if (head) {
       head.lastChild.textContent = W.title;
       closeX.textContent = W.close;
+      [[toUp, W.up], [toDown, W.down]].forEach(function (p) {
+        p[0].setAttribute("aria-label", p[1]);
+        p[0].title = p[1];
+      });
     }
   }
   /* v1.1: the site's welcome. The list's `welcome` (a function, or true to send a "remember:welcome" event the
@@ -453,6 +493,8 @@
     draw("");
     if (card.showModal) card.showModal();
     else card.setAttribute("open", "");
+    card.scrollTop = 0;
+    ends();
   }
   function shut() {
     if (card.close) card.close();
@@ -523,6 +565,14 @@
     state = el("p", "cookie-state");
     state.setAttribute("role", "status");
     inner.appendChild(state);
+    rail = el("div", "cookie-rail");
+    toUp = jumper("up");
+    toDown = jumper("down");
+    rail.appendChild(toUp);
+    rail.appendChild(toDown);
+    card.appendChild(rail);
+    card.addEventListener("scroll", ends, { passive: true });
+    window.addEventListener("resize", ends);
     card.addEventListener("click", function (e) {
       if (e.target === card) shut();
     });
@@ -547,7 +597,7 @@
   }
 
   window.Remember = {
-    version: "1.1.0",
+    version: "1.2.0",
     keeps: keeps,
     get: function (key) {
       try {

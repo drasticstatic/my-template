@@ -17,7 +17,7 @@ What it does:
   3. Fails if a file that is not a writer touches storage, if a name is kept or read that is not on the list,
      if anything sets a cookie, if something is kept outside the browser's simple storage, if the welcome kit
      (arrival.js) is older than 1.7.0 or keeps a name the list leaves out, if a page loads a file from an
-     address the list does not name, if a copy of the cookie (cookie.js) is older than 1.1.0, or if the site
+     address the list does not name, if a copy of the cookie (cookie.js) is older than 1.2.0, or if the site
      has two languages and the card's words are not in each (the list's `i18n`).
 
 It exits with 1 if something is wrong, otherwise 0. It uses only Python's standard library and never goes online.
@@ -226,8 +226,8 @@ for path in every:
         # The pattern's own script or stylesheet: it touches storage only for what the list names. From 1.1 its
         # card says what is fetched from elsewhere, speaks the site's languages and leads back to the welcome.
         vm0 = re.search(r"the-cookie · v(\d+)\.(\d+)\.(\d+)", raw[:200])
-        if not vm0 or tuple(int(x) for x in vm0.groups()) < (1, 1, 0):
-            fail(f"{rel} is a copy of the cookie older than 1.1.0: copy cookie.js and cookie.css again from the pattern.")
+        if not vm0 or tuple(int(x) for x in vm0.groups()) < (1, 2, 0):
+            fail(f"{rel} is a copy of the cookie older than 1.2.0: copy cookie.js and cookie.css again from the pattern.")
         else:
             print(f"ok    {rel} is the cookie {'.'.join(vm0.groups())}")
         continue
