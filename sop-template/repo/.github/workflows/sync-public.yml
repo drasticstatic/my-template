@@ -25,7 +25,7 @@ env:
   ATTESTED: PUBLIC-ALLOWLIST-ATTESTED.txt # files a person opened and read: path | officer | YYYY-MM-DD | opened and read
   MEDIA: PUBLIC-LANE-MEDIA.txt # folders whose pictures and fonts this lane publishes on purpose: approved by <name> | YYYY-MM-DD
   PREFIX: ""          # empty: the sync owns the destination except RESERVED; a folder: it owns only that folder
-  RESERVED: "README.md LICENSE"      # the destination's own top-level files (its README, its front end)
+  RESERVED: "README.md LICENSE LICENSE-CONTENT banner"      # the destination's own top-level files (its README, its front end)
   TRIPWIRE_PUBLIC: "1" # 1 when the destination is public (runs scan-public-lane.sh)
   MANIFEST: ""      # optional file listing what was synced, for a front end
 
